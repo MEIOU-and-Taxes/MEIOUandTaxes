@@ -4153,8 +4153,7 @@ TN_DoTradeDistribOver = {
 }
 
 TN_DoTradeHelper2 = {
-	# The food, mil and ChangeAmounts options of TN_DoTradeMatch were never switched on by the old call (it passed distance/type instead), so they stay off here
-	TN_DoTradeMatch$type$ = { prod = $prod$ }
+	TN_DoTradeMatch$type$ = { prod = $prod$ [[food] food = yes] [[mil] mil = yes] [[ChangeAmounts] ChangeAmounts = yes] }
 
 	if = {
 		limit = {
@@ -5791,65 +5790,50 @@ TN_DoDoleHelper = {
     ]
 }
 
+# Province scope (the trade partner). Reduces arms trade if the buyer is 3+ mil tech ahead of the seller
+# Import: Prov buys from the partner. Tmp_9 = Prov's owner tech - partner's owner tech
 Calc_Tech_Difference_Import = {
     owner = {
-        export_to_key = { lhs = Tmp_9 value = mil_tech }        
-        
-        event_target:ProvOwner = {
-            export_to_key = { lhs = Tmp_9 value = mil_tech }
-            subtract_key = { lhs = Tmp_9 which = PREV }
-            if = {
-                limit = {
-                    check_key = { lhs = Tmp_9 value = 3 }
-                }
-                if = {
-                    limit = {
-                        check_key = { lhs = Tmp_9 value = 5 }
-                    }
-                    PREV = { multiply_key = { lhs = $return$ value = 0 } }
-                }
-                else_if = {
-                    limit = {
-                        check_key = { lhs = Tmp_9 value = 4 }
-                    }
-                    PREV = { multiply_key = { lhs = $return$ value = 0.1 } }
-                }
-                else = {
-                    PREV = { multiply_key = { lhs = $return$ value = 0.2 } }
-                }
+        export_to_key = { lhs = Tmp_9 value = mil_tech }
+        event_target:ProvOwner = { export_to_key = { lhs = Tmp_9 value = mil_tech } }
+        subtract_key = { lhs = Tmp_9 which = event_target:ProvOwner } # 0 if both have the same owner
+        multiply_key = { lhs = Tmp_9 value = -1 }
+    }
+    Calc_Tech_Difference_Apply = { return = $return$ }
+}
+# Export: the partner buys from Prov. Tmp_9 = partner's owner tech - Prov's owner tech
+Calc_Tech_Difference_Export = {
+    owner = {
+        export_to_key = { lhs = Tmp_9 value = mil_tech }
+        event_target:ProvOwner = { export_to_key = { lhs = Tmp_9 value = mil_tech } }
+        subtract_key = { lhs = Tmp_9 which = event_target:ProvOwner } # 0 if both have the same owner
+    }
+    Calc_Tech_Difference_Apply = { return = $return$ }
+}
+# Province scope: the tech gap is in the owner's Tmp_9. The amount has to be cut in the province, not in a country scope
+Calc_Tech_Difference_Apply = {
+    set_key = { lhs = Tmp_9 which = owner }
+    if = {
+        limit = {
+            check_key = { lhs = Tmp_9 value = 3 }
+        }
+        if = {
+            limit = {
+                check_key = { lhs = Tmp_9 value = 5 }
             }
+            multiply_key = { lhs = $return$ value = 0 }
+        }
+        else_if = {
+            limit = {
+                check_key = { lhs = Tmp_9 value = 4 }
+            }
+            multiply_key = { lhs = $return$ value = 0.1 }
+        }
+        else = {
+            multiply_key = { lhs = $return$ value = 0.2 }
         }
     }
 }
-Calc_Tech_Difference_Export = {
-    event_target:ProvOwner = {
-        export_to_key = { lhs = Tmp_9 value = mil_tech }        
-        
-        owner = {
-            export_to_key = { lhs = Tmp_9 value = mil_tech }
-            subtract_key = { lhs = Tmp_9 which = PREV }
-            if = {
-                limit = {
-                    check_key = { lhs = Tmp_9 value = 3 }
-                }
-                if = {
-                    limit = {
-                        check_key = { lhs = Tmp_9 value = 5 }
-                    }
-                    multiply_key = { lhs = $return$ value = 0 } 
-                }
-                else_if = {
-                    limit = {
-                        check_key = { lhs = Tmp_9 value = 4 }
-                    }
-                    multiply_key = { lhs = $return$ value = 0.1 } 
-                }
-                else = {
-                    multiply_key = { lhs = $return$ value = 0.2 }
-                }
-            }
-        }
-    }    
-}
+
 #
 
