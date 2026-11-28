@@ -3476,6 +3476,18 @@ TN_DoTradeByAmountImport = {
 			has_province_flag = TN_SectorCentReachContain
 		}
 		every_trade_node_member_province = {
+			# Last normalisation of TN_DoTradeDistribOver
+			if = {
+				limit = {
+					has_province_flag = TN_SectorCentReachWithin
+					check_key = { lhs = $amount$ value = 0.001 }
+					NOT = { province_id = event_target:Prov }
+					event_target:Prov = { has_province_flag = TN_DistribRescale }
+				}
+				set_key = { lhs = Tmp_4 which = event_target:Prov }
+				multiply_key = { lhs = $amount$ which = Tmp_4 }
+				multiply_key = { lhs = $amount$ value = 0.01 } # divide_key = { lhs = $amount$ value = 100 }
+			}
 			if = {
 				limit = {
 					has_province_flag = TN_SectorCentReachWithin
@@ -3647,6 +3659,18 @@ TN_DoTradeByAmountExport = {
 			has_province_flag = TN_SectorCentReachContain
 		}
 		every_trade_node_member_province = {
+			# Last normalisation of TN_DoTradeDistribOver
+			if = {
+				limit = {
+					has_province_flag = TN_SectorCentReachWithin
+					check_key = { lhs = $amount$ value = 0.001 }
+					NOT = { province_id = event_target:Prov }
+					event_target:Prov = { has_province_flag = TN_DistribRescale }
+				}
+				set_key = { lhs = Tmp_4 which = event_target:Prov }
+				multiply_key = { lhs = $amount$ which = Tmp_4 }
+				multiply_key = { lhs = $amount$ value = 0.01 } # divide_key = { lhs = $amount$ value = 100 }
+			}
 			if = {
 				limit = {
 					has_province_flag = TN_SectorCentReachWithin
@@ -3787,16 +3811,358 @@ TN_DoTradeByAmountExport = {
 	}
 }
 
+# Prov scope. Same results as TN_DoTradeSetAmountImport + TN_DoTradeSetScoreImport + the first two passes of TN_DoTradeDistrib,
+# but in one sweep over the reachable provinces instead of up to four (those effects are kept for the trade display)
+# Returns per partner: Tmp_1 = amount, Tmp_0 = score, Tmp_2 = distributed amount. On Prov: Tmp_2 = sum, Tmp_3 = lowest score
+TN_DoTradeMatchImport = {
+    if = {
+        limit = {
+            check_key = { lhs = TN_SectorStockpileBid$prod$ value = 0.01 }
+        }
+        set_key = { lhs = Tmp_1 which = TN_SectorStockpileBid$prod$ }
+        set_key = { lhs = Tmp_8 which = Tmp_1 } # Inputs for Set_Import_Max
+        set_key = { lhs = Tmp_6 which = Sector_ScoreDisp }
+        set_key = { lhs = Public_Tmp0 which = Tariff_Rate$prod$ } # Inputs for the score
+        set_key = { lhs = Public_Tmp1 which = TN_ProvPrc$prod$ }
+        set_key = { lhs = Tmp_2 value = 0 } # Distributed sum
+        set_key = { lhs = Tmp_3 value = 210000 } # Lowest score, minimum of 210000
+
+        tradenode_centers = {
+            limit = {
+                has_province_flag = TN_SectorCentReachContain
+            }
+            every_trade_node_member_province = {
+                if = {
+                    limit = {
+                        has_province_flag = TN_SectorCentReachWithin
+                        NOT = { province_id = event_target:Prov }
+                    }
+                    # Amount (TN_DoTradeSetAmountImport)
+                    if = {
+                        limit = {
+                            check_key = { lhs = TN_SectorStockpileOffer$prod$ value = 0.01 }
+                            [[food]
+                                NOT = { check_key = { lhs = Public_Tmp3 value = 1.1 } }
+                            ]
+                        }
+                        set_key = { lhs = Tmp_1 which = TN_SectorStockpileOffer$prod$ }
+                        Set_Import_Max = { offer = TN_SectorStockpileOffer$prod$ return = Tmp_1 }
+                        [[mil]
+                            Calc_Tech_Difference_Import = { return = Tmp_1 }
+                        ]
+                        [[ChangeAmounts]
+                            ChangeAmountsImport = { return = Tmp_1 }
+                        ]
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_1 value = 0 }
+                    }
+                    # Score (TN_DoTradeSetScoreImport)
+                    if = {
+                        limit = {
+                            check_key = { lhs = Tmp_1 value = 0.001 }
+                        }
+                        set_key = { lhs = Tmp_0 which = Public_Tmp3 }    # Distance
+
+                        multiply_key = { lhs = Tmp_0 which = TN_ProvPrc$prod$ } ## Price
+
+                        if = {
+                            limit = {
+                                NOT = { owned_by = event_target:ProvOwner }
+                            }
+                            set_key = { lhs = Public_Tmp0 which = event_target:Prov } ## Tarrifs
+                            set_key = { lhs = Public_Tmp1 which = event_target:Prov } ## Price
+
+                            change_key = { lhs = Public_Tmp1 which = TN_ProvPrc$prod$ } ## Price
+                            multiply_key = { lhs = Public_Tmp1 value = 0.5 } # average
+                            multiply_key = { lhs = Public_Tmp1 which = Public_Tmp0 } # tarriffs
+
+
+                            change_key = { lhs = Tmp_0 which = Public_Tmp1 }
+                        }
+
+                        set_key = { lhs = Public_Tmp1 which = event_target:Prov } # Price
+                        subtract_key = { lhs = Tmp_0 which = Public_Tmp1 } # Price
+                        multiply_key = { lhs = Tmp_0 value = -1 } # Invert
+
+                        if = {
+                            limit = {
+                                NOT = {
+                                    check_key = { lhs = Tmp_0 value = 0.001 } # min value
+                                }
+                            }
+                            set_key = { lhs = Tmp_0 value = 0 } # min value
+                        }
+                        else = {
+
+                            # Exponential falloff for sector score
+                            # in desmos, z=5000
+                            #f=1-\left(\frac{z}{15000}\right)
+                            #x=\left(\left(f\cdot f\right)\right)\cdot z\cdot0.45
+                            ## removed
+                            change_key = { lhs = Tmp_0 value = 0.1 }
+                            if = {
+                                limit = {
+                                    owned_by = event_target:ProvOwner
+                                }
+
+                                multiply_key = { lhs = Tmp_0 which = Modi_TradeScoreInternal } # API
+                            }
+                            else = {
+                                multiply_key = { lhs = Tmp_0 which = Public_Tmp8 }
+                            }
+                        }
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_0 value = 0 }
+                    }
+                    # Distribution (TN_DoTradeDistrib first and second pass)
+                    if = {
+                        limit = {
+                            check_key = { lhs = Tmp_0 value = 0.001 }
+                        }
+                        set_key = { lhs = Tmp_2 which = Tmp_1 }
+                        event_target:Prov = {
+                            change_key = { lhs = Tmp_2 which = PREV }
+                        }
+                        # Lowest score. Tmp_2 >= 0.001 is given here, as a score needs Tmp_1 >= 0.001
+                        set_key = { lhs = Tmp_3 which = Tmp_0 }
+                        if = {
+                            limit = {
+                                NOT = { check_key = { lhs = Tmp_3 which = event_target:Prov } }
+                            }
+                            event_target:Prov = {
+                                set_key = { lhs = Tmp_3 which = PREV }
+                            }
+                        }
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_2 value = 0 }
+                    }
+                }
+                else = {
+                    set_key = { lhs = Tmp_1 value = 0 }
+                    set_key = { lhs = Tmp_0 value = 0 }
+                }
+            }
+        }
+        set_key = { lhs = Tmp_1 which = TN_SectorStockpileBid$prod$ }
+    }
+    else = {
+        set_key = { lhs = Tmp_1 value = 0 }
+    }
+}
+
+# Prov scope. Same results as TN_DoTradeSetAmountExport + TN_DoTradeSetScoreExport + the first two passes of TN_DoTradeDistrib,
+# but in one sweep over the reachable provinces instead of up to four (those effects are kept for the trade display)
+# Returns per partner: Tmp_1 = amount, Tmp_0 = score, Tmp_2 = distributed amount. On Prov: Tmp_2 = sum, Tmp_3 = lowest score
+TN_DoTradeMatchExport = {
+    if = {
+        limit = {
+            check_key = { lhs = TN_SectorStockpileOffer$prod$ value = 0.01 }
+        }
+        set_key = { lhs = Public_Tmp0 which = TN_ProvPrc$prod$ } # Input for the score
+        set_key = { lhs = Tmp_2 value = 0 } # Distributed sum
+        set_key = { lhs = Tmp_3 value = 210000 } # Lowest score, minimum of 210000
+
+        tradenode_centers = {
+            limit = {
+                has_province_flag = TN_SectorCentReachContain
+            }
+            every_trade_node_member_province = {
+                if = {
+                    limit = {
+                        has_province_flag = TN_SectorCentReachWithin
+                        NOT = { province_id = event_target:Prov }
+                    }
+                    # Amount (TN_DoTradeSetAmountExport)
+                    if = {
+                        limit = {
+                            check_key = { lhs = TN_SectorStockpileBid$prod$ value = 0.01 }
+                            [[food]
+                                NOT = { check_key = { lhs = Public_Tmp3 value = 1.1 } }
+                            ]
+                        }
+                        set_key = { lhs = Tmp_1 which = TN_SectorStockpileBid$prod$ }
+                        [[mil]
+                            Calc_Tech_Difference_Export = { return = Tmp_1 }
+                        ]
+                        [[ChangeAmounts]
+                            ChangeAmountsExport = { return = Tmp_1 }
+                        ]
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_1 value = 0 }
+                    }
+                    # Score (TN_DoTradeSetScoreExport)
+                    if = {
+                        limit = {
+                            check_key = { lhs = Tmp_1 value = 0.001 }
+                        }
+                        set_key = { lhs = Public_Tmp0 which = event_target:Prov }
+
+                        set_key = { lhs = Tmp_0 which = Public_Tmp3 }    # Distance
+
+                        subtract_key = { lhs = Tmp_0 value = 1 }
+                        multiply_key = { lhs = Tmp_0 which = Public_Tmp0 }
+                        subtract_key = { lhs = Tmp_0 which = TN_ProvPrc$prod$ }
+                        multiply_key = { lhs = Tmp_0 value = -1 }
+                        subtract_key = { lhs = Tmp_0 which = Public_Tmp0 }
+
+                        if = {
+                            limit = {
+                                NOT = { owned_by = event_target:ProvOwner }
+                            }
+
+                            change_key = { lhs = Public_Tmp0 which = TN_ProvPrc$prod$ }
+                            multiply_key = { lhs = Public_Tmp0 value = 0.5 } #divide_key = { lhs = Public_Tmp0 value = 2 }
+                            multiply_key = { lhs = Public_Tmp0 which = Tariff_Rate$prod$ }
+                            subtract_key = { lhs = Tmp_0 which = Public_Tmp0 }
+
+                        }
+                        if = {
+                            limit = {
+                                NOT = {
+                                    check_key = { lhs = Tmp_0 value = 0.001 } # min value
+                                }
+                            }
+                            set_key = { lhs = Tmp_0 value = 0 }
+                        }
+                        else = {
+
+                            # Exponential falloff for sector score
+                            # in desmos, z=5000
+                            #f=1-\left(\frac{z}{15000}\right)
+                            #x=\left(\left(f\cdot f\right)\right)\cdot z\cdot0.45
+                            ## removed
+                            change_key = { lhs = Tmp_0 value = 0.1 }
+                            if = {
+                                limit = {
+                                    owned_by = event_target:ProvOwner
+                                }
+
+                                multiply_key = { lhs = Tmp_0 which = Modi_TradeScoreInternal }
+                            }
+                            else = {
+                                multiply_key = { lhs = Tmp_0 which = Public_Tmp8 } # score
+                            }
+                        }
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_0 value = 0 }
+                    }
+                    # Distribution (TN_DoTradeDistrib first and second pass)
+                    if = {
+                        limit = {
+                            check_key = { lhs = Tmp_0 value = 0.001 }
+                        }
+                        set_key = { lhs = Tmp_2 which = Tmp_1 }
+                        event_target:Prov = {
+                            change_key = { lhs = Tmp_2 which = PREV }
+                        }
+                        # Lowest score. Tmp_2 >= 0.001 is given here, as a score needs Tmp_1 >= 0.001
+                        set_key = { lhs = Tmp_3 which = Tmp_0 }
+                        if = {
+                            limit = {
+                                NOT = { check_key = { lhs = Tmp_3 which = event_target:Prov } }
+                            }
+                            event_target:Prov = {
+                                set_key = { lhs = Tmp_3 which = PREV }
+                            }
+                        }
+                    }
+                    else = {
+                        set_key = { lhs = Tmp_2 value = 0 }
+                    }
+                }
+                else = {
+                    set_key = { lhs = Tmp_1 value = 0 }
+                    set_key = { lhs = Tmp_0 value = 0 }
+                }
+            }
+        }
+        set_key = { lhs = Tmp_1 which = TN_SectorStockpileOffer$prod$ }
+    }
+    else = {
+        set_key = { lhs = Tmp_1 value = 0 }
+    }
+}
+
+# Prov scope, after TN_DoTradeMatch. Same as the rest of TN_DoTradeDistrib: if partners offer more than Prov wants,
+# rescale their amounts by score. The last normalisation is done in TN_DoTradeByAmount (flag TN_DistribRescale, factor in Tmp_4)
+TN_DoTradeDistribOver = {
+    if = {
+        limit = {
+            NOT = {
+                check_key = { lhs = Tmp_1 which = Tmp_2 }
+            }
+        }
+        set_key = { lhs = Public_Tmp0 which = Tmp_3 } # Lowest score
+
+        set_key = { lhs = Public_Tmp1 which = Tmp_1 }
+        multiply_key = { lhs = Public_Tmp1 value = 100 }
+        divide_key = { lhs = Public_Tmp1 which = Tmp_2 } # desired amount needs to be reduced by this percentage
+        set_key = { lhs = Tmp_2 value = 0 }
+        # Re factor amounts
+        #               (100-Percentage)*(MinScore)
+        # NewAMount =  ---------------------      *(-1) + 100
+        #                   Score
+        tradenode_centers = {
+            limit = {
+                has_province_flag = TN_SectorCentReachContain
+            }
+            every_trade_node_member_province = {
+                if = {
+                    limit = {
+                        has_province_flag = TN_SectorCentReachWithin
+                        check_key = { lhs = Tmp_2 value = 0.001 }
+                        NOT = {
+                            province_id = event_target:Prov
+                        }
+                    }
+                    set_key = { lhs = Public_Tmp0 which = event_target:Prov } #Min score
+
+                    set_key = { lhs = Public_Tmp1 value = 100 }
+                    subtract_key = { lhs = Public_Tmp1 which = event_target:Prov }
+                    multiply_key = { lhs = Public_Tmp1 which = Public_Tmp0 }
+                    divide_key = { lhs = Public_Tmp1 which = Tmp_0 }
+                    multiply_key = { lhs = Public_Tmp1 value = -1 }
+                    change_key = { lhs = Public_Tmp1 value = 100 }
+
+                    set_key = { lhs = Tmp_2 which = Tmp_1 }
+                    multiply_key = { lhs = Tmp_2 which = Public_Tmp1 }
+                    multiply_key = { lhs = Tmp_2 value = 0.01 } # divide_key = { lhs = Tmp_2 value = 100 }
+
+                    event_target:Prov = {
+                        change_key = { lhs = Tmp_2 which = PREV }
+                    }
+                }
+            }
+        }
+
+        if = {
+            limit = {
+                check_key = { lhs = Tmp_2 value = 0.001 }
+            }
+            set_key = { lhs = Tmp_4 which = Tmp_1 }
+            multiply_key = { lhs = Tmp_4 value = 100 }
+            divide_key = { lhs = Tmp_4 which = Tmp_2 }
+            set_province_flag = TN_DistribRescale
+        }
+    }
+}
+
 TN_DoTradeHelper2 = {
-	TN_DoTradeSetAmount$type$ = { bid = TN_SectorStockpileBid$prod$ offer = TN_SectorStockpileOffer$prod$ return = Tmp_1 [[food] distance = Public_Tmp3] [[mil] type = $type$] [[ChangeAmounts] type = $type$] }
-	
+	# The food, mil and ChangeAmounts options of TN_DoTradeMatch were never switched on by the old call (it passed distance/type instead), so they stay off here
+	TN_DoTradeMatch$type$ = { prod = $prod$ }
+
 	if = {
 		limit = {
 			check_key = { lhs = Tmp_1 value = 0.01 }
 		}
-		TN_DoTradeSetScore$type$ = { price = TN_ProvPrc$prod$ tariff = Tariff_Rate$prod$ return = Tmp_0 }
-		TN_DoTradeDistrib = { score = Tmp_0 amount = Tmp_1 return = Tmp_2 }
+		TN_DoTradeDistribOver = yes
 		TN_DoTradeByAmount$type$ = { prod = $prod$ amount = Tmp_2 }
+		clr_province_flag = TN_DistribRescale
 	}
 }
 
