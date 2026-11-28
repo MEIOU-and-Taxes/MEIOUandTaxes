@@ -2093,11 +2093,12 @@ TN_DoTrade = {
 								tradenode_centers = {
 									limit = {
 										has_province_flag = TN_SectorCentReachContain
+										has_province_flag = TN_JumperNode # only nodes that hold a jumper (TN_FlagJumper)
 									}
 									every_trade_node_member_province = {
 										if = {
 											limit = {
-												has_province_flag = jumped_success # must be a jumper 
+												has_province_flag = jumped_success # must be a jumper
 												
 												NOT = { check_key = { lhs = Public_Tmp3 which = event_target:ProvNew } } # distance of conductor->jumper has to be smaller than conductor->conductee
 												NOT = { province_id = event_target:ProvNew } # not the conductee											
@@ -2229,7 +2230,8 @@ TN_DoTrade = {
                         has_province_flag = TN_SectorCentReachContain
                     }
                     clr_province_flag = TN_SectorCentReachContain
-                      
+                    clr_province_flag = TN_JumperNode
+
                     every_trade_node_member_province = {
                         clr_province_flag = TN_SectorCentReachWithin
 						clr_province_flag = jumper_cand
@@ -2502,6 +2504,24 @@ TN_FlagReachNode = {
             has_province_flag = TN_IsNodeCenter
         }
         set_province_flag = TN_SectorCentReachContain
+    }
+}
+
+# Province scope: makes the province a jumper and flags its node center TN_JumperNode,
+# so the long distance trade in TN_DoTrade only searches nodes that hold a jumper
+# Cleared together with jumped_success in TN_DoTrade's Clean step
+TN_FlagJumper = {
+    if = {
+        limit = {
+            NOT = { has_province_flag = jumped_success } # Node is already flagged otherwise
+        }
+        set_province_flag = jumped_success
+        every_trade_node_member_province = {
+            limit = {
+                has_province_flag = TN_IsNodeCenter
+            }
+            set_province_flag = TN_JumperNode
+        }
     }
 }
 
