@@ -173,144 +173,341 @@ SlotsBaseRuralIndustries = {
 	}	
 }
 
+Slots_CalcScore = {
+	# Score for opening a slot, stored in Tmp_1 (uses Tmp_2/Tmp_3 as scratch)
+	# Base: free Agriculture/Fishery/Forestry land + SF_Total
+	set_key = { lhs = Tmp_1 which = Building_AgricultureMax }
+	subtract_key = { lhs = Tmp_1 which = Building_Agriculture }
+	change_key = { lhs = Tmp_1 which = Building_FisheryMax }
+	subtract_key = { lhs = Tmp_1 which = Building_Fishery }
+	change_key = { lhs = Tmp_1 which = Building_ForestryMax }
+	subtract_key = { lhs = Tmp_1 which = Building_Forestry }
+	change_key = { lhs = Tmp_1 which = SF_Total }
+
+	# Special bonus: free capacity of the matching sector x value multiplier of the most valuable unopened special per sector
+	## Extraction specials (sorted by value, only the highest counts)
+	set_key = { lhs = Tmp_3 value = 0 }
+	if = {
+		limit = { Prod_Can_17 = yes } # Gold
+		set_key = { lhs = Tmp_3 value = 20 }
+	}
+	else_if = {
+		limit = { Prod_Can_18 = yes } # Silver
+		set_key = { lhs = Tmp_3 value = 16 }
+	}
+	else_if = {
+		limit = { Prod_Can_16 = yes } # Precious Metal
+		set_key = { lhs = Tmp_3 value = 13 }
+	}
+	else_if = {
+		limit = { Prod_Can_41 = yes } # Marble
+		set_key = { lhs = Tmp_3 value = 5 }
+	}
+	else_if = {
+		limit = { Prod_Can_14 = yes } # Coal
+		set_key = { lhs = Tmp_3 value = 5 }
+	}
+	else_if = {
+		limit = { Prod_Can_15 = yes } # Metal
+		set_key = { lhs = Tmp_3 value = 5 }
+	}
+	if = {
+		limit = { check_key = { lhs = Tmp_3 value = 0.001 } }
+		set_key = { lhs = Tmp_2 which = Building_ExtractionMax }
+		subtract_key = { lhs = Tmp_2 which = Building_Extraction }
+		if = {
+			limit = { check_key = { lhs = Tmp_2 value = 0.001 } }
+			multiply_key = { lhs = Tmp_2 which = Tmp_3 }
+			change_key = { lhs = Tmp_1 which = Tmp_2 }
+		}
+	}
+	## Agriculture specials (sorted by value, only the highest counts)
+	set_key = { lhs = Tmp_3 value = 0 }
+	if = {
+		limit = { Prod_Can_20 = yes } # Spices
+		set_key = { lhs = Tmp_3 value = 10 }
+	}
+	else_if = {
+		limit = { # Exotics/CashCrop
+			Prod_Can_19 = yes
+			OR = {
+				region = carribeans_region
+				has_province_flag = tea
+				has_province_flag = wildtea
+				has_province_flag = coca
+				has_province_flag = coffee
+				has_province_flag = beer
+				has_province_flag = honey
+				has_province_flag = olive
+				has_province_flag = wine
+				has_province_flag = fruits
+				has_province_flag = incense
+				has_province_flag = sugar
+				has_province_flag = cacao
+				has_province_flag = dates
+				has_province_flag = ginseng
+				has_province_flag = kola
+			}
+		}
+		set_key = { lhs = Tmp_3 value = 3 }
+	}
+	else_if = {
+		limit = { Prod_Can_12 = yes } # Dyes
+		set_key = { lhs = Tmp_3 value = 3 }
+	}
+	if = {
+		limit = { check_key = { lhs = Tmp_3 value = 0.001 } }
+		set_key = { lhs = Tmp_2 which = Building_AgricultureMax }
+		subtract_key = { lhs = Tmp_2 which = Building_Agriculture }
+		if = {
+			limit = { check_key = { lhs = Tmp_2 value = 0.001 } }
+			multiply_key = { lhs = Tmp_2 which = Tmp_3 }
+			change_key = { lhs = Tmp_1 which = Tmp_2 }
+		}
+	}
+	## Forestry specials
+	if = {
+		limit = { # Ivory/Fur
+			Prod_Can_21 = yes
+			OR = {
+				has_province_flag = Prod_Fur
+				has_province_flag = westafrican_ivory
+				has_province_flag = asian_ivory
+				has_province_flag = ivory
+			}
+		}
+		set_key = { lhs = Tmp_2 which = Building_ForestryMax }
+		subtract_key = { lhs = Tmp_2 which = Building_Forestry }
+		if = {
+			limit = { check_key = { lhs = Tmp_2 value = 0.001 } }
+			multiply_key = { lhs = Tmp_2 value = 6 }
+			change_key = { lhs = Tmp_1 which = Tmp_2 }
+		}
+	}
+	set_key = { lhs = Tmp_2 value = 0 }
+	set_key = { lhs = Tmp_3 value = 0 }
+}
+
 SlotsSystem = {
-    # Open slots loop - score best province for opening slot
-	
-    tradenode_centers = {
-            limit = {
-                isValidProv = yes
-                development = 3
-                owner = { ai = yes }
-                OR = {
-                   NOT = { has_province_flag = Prod_S0 }
-                   NOT = { has_province_flag = Prod_S1 }
-                   NOT = { has_province_flag = Prod_S2 }
-                   NOT = { has_province_flag = Prod_S3 }
-                   NOT = { has_province_flag = Prod_S4 }
-                   NOT = { has_province_flag = Prod_S5 }
-                   NOT = { has_province_flag = Prod_S6 }
-                   NOT = { has_province_flag = Prod_S7 }
-                   NOT = { has_province_flag = Prod_S8 }
-                   NOT = { has_province_flag = Prod_S9 }
-                   NOT = { has_province_flag = Prod_S10 }
-                   NOT = { has_province_flag = Prod_S11 }
-                   NOT = { has_province_flag = Prod_S12 }
-                   NOT = { has_province_flag = Prod_S13 }
-                   NOT = { has_province_flag = Prod_S14 }
-                   NOT = { has_province_flag = Prod_S15 }
-                }
-            }
-            set_province_flag = open_candidate
-        every_trade_node_member_province = {
-            limit = {
-                isValidProv = yes
-                development = 3
-                owner = { ai = yes }
+	# Open slots loop - score best province per trade node for opening slots
+
+	# Flag candidates. Every trade node is checked, the node center no longer decides whether its members are evaluated
+	tradenode_centers = {
+		limit = {
+			isValidProv = yes
+			OR = { # Low dev provinces are still candidates if they have an unopened special
+				development = 3
+				Prod_Can_17 = yes # Gold
+				Prod_Can_18 = yes # Silver
+				Prod_Can_16 = yes # Precious Metal
+				Prod_Can_41 = yes # Marble
+				Prod_Can_14 = yes # Coal
+				Prod_Can_15 = yes # Metal
+				Prod_Can_20 = yes # Spices
+				AND = { # Exotics/CashCrop
+					Prod_Can_19 = yes
+					OR = {
+						region = carribeans_region
+						has_province_flag = tea
+						has_province_flag = wildtea
+						has_province_flag = coca
+						has_province_flag = coffee
+						has_province_flag = beer
+						has_province_flag = honey
+						has_province_flag = olive
+						has_province_flag = wine
+						has_province_flag = fruits
+						has_province_flag = incense
+						has_province_flag = sugar
+						has_province_flag = cacao
+						has_province_flag = dates
+						has_province_flag = ginseng
+						has_province_flag = kola
+					}
+				}
+				Prod_Can_12 = yes # Dyes
+				AND = { # Ivory/Fur
+					Prod_Can_21 = yes
+					OR = {
+						has_province_flag = Prod_Fur
+						has_province_flag = westafrican_ivory
+						has_province_flag = asian_ivory
+						has_province_flag = ivory
+					}
+				}
+			}
+			owner = { ai = yes }
+			OR = {
+				NOT = { check_key = { lhs = NM_Ratio value = 75 } }
+				owner = { is_nomad = no }
+			}
+			NOT = { has_province_flag = rec_new_slot }
+			OR = {
+				NOT = { has_province_flag = Prod_S0 }
+				NOT = { has_province_flag = Prod_S1 }
+				NOT = { has_province_flag = Prod_S2 }
+				NOT = { has_province_flag = Prod_S3 }
+				NOT = { has_province_flag = Prod_S4 }
+				NOT = { has_province_flag = Prod_S5 }
+				NOT = { has_province_flag = Prod_S6 }
+				NOT = { has_province_flag = Prod_S7 }
+				NOT = { has_province_flag = Prod_S8 }
+				NOT = { has_province_flag = Prod_S9 }
+				NOT = { has_province_flag = Prod_S10 }
+				NOT = { has_province_flag = Prod_S11 }
+				NOT = { has_province_flag = Prod_S12 }
+				NOT = { has_province_flag = Prod_S13 }
+				NOT = { has_province_flag = Prod_S14 }
+				NOT = { has_province_flag = Prod_S15 }
+			}
+		}
+		set_province_flag = open_candidate
+	}
+	tradenode_centers = {
+		every_trade_node_member_province = {
+			limit = {
+				isValidProv = yes
+				OR = { # Low dev provinces are still candidates if they have an unopened special
+					development = 3
+					Prod_Can_17 = yes # Gold
+					Prod_Can_18 = yes # Silver
+					Prod_Can_16 = yes # Precious Metal
+					Prod_Can_41 = yes # Marble
+					Prod_Can_14 = yes # Coal
+					Prod_Can_15 = yes # Metal
+					Prod_Can_20 = yes # Spices
+					AND = { # Exotics/CashCrop
+						Prod_Can_19 = yes
+						OR = {
+							region = carribeans_region
+							has_province_flag = tea
+							has_province_flag = wildtea
+							has_province_flag = coca
+							has_province_flag = coffee
+							has_province_flag = beer
+							has_province_flag = honey
+							has_province_flag = olive
+							has_province_flag = wine
+							has_province_flag = fruits
+							has_province_flag = incense
+							has_province_flag = sugar
+							has_province_flag = cacao
+							has_province_flag = dates
+							has_province_flag = ginseng
+							has_province_flag = kola
+						}
+					}
+					Prod_Can_12 = yes # Dyes
+					AND = { # Ivory/Fur
+						Prod_Can_21 = yes
+						OR = {
+							has_province_flag = Prod_Fur
+							has_province_flag = westafrican_ivory
+							has_province_flag = asian_ivory
+							has_province_flag = ivory
+						}
+					}
+				}
+				owner = { ai = yes }
 				OR = {
 					NOT = { check_key = { lhs = NM_Ratio value = 75 } }
 					owner = { is_nomad = no }
 				}
 				NOT = { has_province_flag = rec_new_slot }
-                OR = {
-                   NOT = { has_province_flag = Prod_S0 }
-                   NOT = { has_province_flag = Prod_S1 }
-                   NOT = { has_province_flag = Prod_S2 }
-                   NOT = { has_province_flag = Prod_S3 }
-                   NOT = { has_province_flag = Prod_S4 }
-                   NOT = { has_province_flag = Prod_S5 }
-                   NOT = { has_province_flag = Prod_S6 }
-                   NOT = { has_province_flag = Prod_S7 }
-                   NOT = { has_province_flag = Prod_S8 }
-                   NOT = { has_province_flag = Prod_S9 }
-                   NOT = { has_province_flag = Prod_S10 }
-                   NOT = { has_province_flag = Prod_S11 }
-                   NOT = { has_province_flag = Prod_S12 }
-                   NOT = { has_province_flag = Prod_S13 }
-                   NOT = { has_province_flag = Prod_S14 }
-                   NOT = { has_province_flag = Prod_S15 }
-                }
-            }
-            set_province_flag = open_candidate		
-        }
-    }
-    
-    # Find highest valued prov per node and try to open a slot.
-	# It will attempt to evaluate 3 province and then block them for 50 years with the flag
-    tradenode_centers = {
-		limit = {
-			has_province_flag = open_candidate
+				OR = {
+					NOT = { has_province_flag = Prod_S0 }
+					NOT = { has_province_flag = Prod_S1 }
+					NOT = { has_province_flag = Prod_S2 }
+					NOT = { has_province_flag = Prod_S3 }
+					NOT = { has_province_flag = Prod_S4 }
+					NOT = { has_province_flag = Prod_S5 }
+					NOT = { has_province_flag = Prod_S6 }
+					NOT = { has_province_flag = Prod_S7 }
+					NOT = { has_province_flag = Prod_S8 }
+					NOT = { has_province_flag = Prod_S9 }
+					NOT = { has_province_flag = Prod_S10 }
+					NOT = { has_province_flag = Prod_S11 }
+					NOT = { has_province_flag = Prod_S12 }
+					NOT = { has_province_flag = Prod_S13 }
+					NOT = { has_province_flag = Prod_S14 }
+					NOT = { has_province_flag = Prod_S15 }
+				}
+			}
+			set_province_flag = open_candidate
 		}
-		# Make the diff between available and used resources
-		set_key = { lhs = Tmp_5 which = Building_AgricultureMax }
-		subtract_key = { lhs = Tmp_5 which = Building_Agriculture }
-		change_key = { lhs = Tmp_5 which = Building_FisheryMax }
-		subtract_key = { lhs = Tmp_5 which = Building_Fishery }
-		change_key = { lhs = Tmp_5 which = Building_ForestryMax }
-		subtract_key = { lhs = Tmp_5 which = Building_Forestry }
-		# 
-		change_key = { lhs = Tmp_5 which = SF_Total }
-		save_event_target_as = slots_opening_province_event_target
-	
-        set_key = { lhs = Plague_Tmp0 value = 0 }
+	}
+
+	# Per node: up to 3 attempts, each opens the highest scoring candidate (center and members compete equally)
+	# Opened provinces are blocked for 30 years with rec_new_slot
+	tradenode_centers = {
+		limit = {
+			OR = {
+				has_province_flag = open_candidate
+				any_trade_node_member_province = {
+					has_province_flag = open_candidate
+				}
+			}
+		}
+		set_key = { lhs = Plague_Tmp0 value = 0 }
 		while = {
-            limit = {
-                NOT = { 
-                    check_key = { lhs = Plague_Tmp0 value = 3 } # attempts 
-                }
-            }
-            if = {
-                limit = {
-                    has_province_flag = open_candidate
-                }
-                save_event_target_as = slots_opening_province_event_target
-            }
-            change_key = { lhs = Plague_Tmp0 value = 1 } # attempts
-            set_key = { lhs = Tmp_0 value = 0 }            
-            
-            every_trade_node_member_province = {
-                limit = {
-                    has_province_flag = open_candidate
-                }
-				
-				# Make the diff between available and used resources
-				set_key = { lhs = Tmp_1 which = Building_AgricultureMax }
-				subtract_key = { lhs = Tmp_1 which = Building_Agriculture }
-				change_key = { lhs = Tmp_1 which = Building_FisheryMax }
-				subtract_key = { lhs = Tmp_1 which = Building_Fishery }
-				change_key = { lhs = Tmp_1 which = Building_ForestryMax }
-				subtract_key = { lhs = Tmp_1 which = Building_Forestry }
-				# 
-				change_key = { lhs = Tmp_1 which = SF_Total }
-                
-                PREV = {
-                    set_key = { lhs = Tmp_1 which = PREV }
-                    if = {
-                        limit = {
-                            check_key = { lhs = Tmp_1 which = Tmp_0 }
-                            check_key = { lhs = Tmp_1 which = Tmp_5 }
-                        }
-                        PREV = { save_event_target_as = slots_opening_province_event_target }
-                        set_key = { lhs = Tmp_0 which = Tmp_1 } # save score for next check
-                    }
-                }
-            }
-            event_target:slots_opening_province_event_target = {
-                if = {
-                    limit = { 
-                        has_province_flag = open_candidate
-                    }
+			limit = {
+				NOT = {
+					check_key = { lhs = Plague_Tmp0 value = 3 } # attempts
+				}
+			}
+			change_key = { lhs = Plague_Tmp0 value = 1 } # attempts
+			set_key = { lhs = Tmp_0 value = -100000 } # best score so far
+
+			if = {
+				limit = {
+					has_province_flag = open_candidate
+				}
+				Slots_CalcScore = yes
+				set_key = { lhs = Tmp_0 which = Tmp_1 }
+				save_event_target_as = slots_opening_province_event_target
+				set_province_flag = slots_target_found
+			}
+
+			every_trade_node_member_province = {
+				limit = {
+					has_province_flag = open_candidate
+				}
+				Slots_CalcScore = yes
+
+				PREV = {
+					set_key = { lhs = Tmp_1 which = PREV }
+					if = {
+						limit = {
+							check_key = { lhs = Tmp_1 which = Tmp_0 }
+						}
+						PREV = { save_event_target_as = slots_opening_province_event_target }
+						set_key = { lhs = Tmp_0 which = Tmp_1 } # save score for next check
+						set_province_flag = slots_target_found
+					}
+				}
+			}
+
+			if = {
+				limit = {
+					has_province_flag = slots_target_found
+				}
+				clr_province_flag = slots_target_found
+				event_target:slots_opening_province_event_target = {
 					log = "[This.GetName] Slots opening target [This.GV_Tmp_1]"
-                    SlotsOpeningMain = yes
+					SlotsOpeningMain = yes
 					set_province_flag = rec_new_slot
-                }
-                clr_province_flag = open_candidate
-            }
-        }
-        every_trade_node_member_province = {
-            clr_province_flag = open_candidate
-        }
-        clr_province_flag = open_candidate
-    }
+					clr_province_flag = open_candidate
+				}
+			}
+			else = {
+				set_key = { lhs = Plague_Tmp0 value = 3 } # no candidates left
+			}
+		}
+		every_trade_node_member_province = {
+			clr_province_flag = open_candidate
+		}
+		clr_province_flag = open_candidate
+	}
 }
 SlotsOpeningMain = {
     SlotsBaseRuralIndustries = yes
