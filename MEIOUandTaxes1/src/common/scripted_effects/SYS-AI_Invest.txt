@@ -2,6 +2,22 @@
 #refactored by Corlis
 
 Do_Invest = {
+    if = {
+        limit = {
+            ai = no
+            NOT = { has_country_flag = Invest_OnlySelected }
+        }
+        every_owned_province = {
+            limit = {
+                NOT = { has_province_flag = Invest }
+                OR = {
+                    is_state = yes
+                    is_owned_by_trade_company = yes
+                }
+            }
+            set_province_flag = Invest
+        }
+    }
     set_key = { lhs = Tmp_Misc0 value = 0 }
     set_key = { lhs = Public_Tmp1 value = 0 }
     set_key = { lhs = Public_Tmp2 value = 0 }
@@ -73,10 +89,22 @@ Do_Invest = {
             set_key = { lhs = Public_Tmp6 value = 0 }
             
             #Resources have a cap
-            Infra_AISpendCheck_Rural = { type = Agriculture return = Public_Tmp1 perc = 0.95 }
-            Infra_AISpendCheck_Rural = { type = Forestry return = Public_Tmp2 perc = 0.70 }
-            Infra_AISpendCheck_Rural = { type = Extraction return = Public_Tmp3 perc = 0.95 }
-            Infra_AISpendCheck_Rural = { type = Fishery return = Public_Tmp4 perc = 0.90 }
+            if = {
+                limit = {
+                    owner = {
+                        OR = {
+                            ai = yes
+                            NOT = {
+                                has_country_flag = Invest_NoRural
+                            }
+                        }
+                    }
+                }
+                Infra_AISpendCheck_Rural = { type = Agriculture return = Public_Tmp1 perc = 0.95 }
+                Infra_AISpendCheck_Rural = { type = Forestry return = Public_Tmp2 perc = 0.70 }
+                Infra_AISpendCheck_Rural = { type = Extraction return = Public_Tmp3 perc = 0.95 }
+                Infra_AISpendCheck_Rural = { type = Fishery return = Public_Tmp4 perc = 0.90 }
+            }
             #Urbans are potentially uncapped
             # Only player can set the NIndus flag
             if = {
@@ -84,6 +112,14 @@ Do_Invest = {
                     NOT = {
                         has_province_flag = NIndus
                     } 
+                    owner = {
+                        OR = {
+                            ai = yes
+                            NOT = {
+                                has_country_flag = Invest_NoUrban
+                            }
+                        }
+                    }
                 }
                 #Urbans are potentially uncapped
                 Infra_AISpendCheck_Urban = { type = Industrial return = Public_Tmp5 Throughput = 65 }
