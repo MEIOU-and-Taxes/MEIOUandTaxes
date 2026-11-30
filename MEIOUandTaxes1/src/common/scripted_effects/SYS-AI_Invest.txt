@@ -88,10 +88,23 @@ Do_Invest = {
                 #Urbans are potentially uncapped
                 Infra_AISpendCheck_Urban = { type = Industrial return = Public_Tmp5 Throughput = 65 }
                 
-                Infra_AISpendCheck_Urban = { type = Commercial return = Public_Tmp6 Throughput = 80 } 
+                Infra_AISpendCheck_Urban = { type = Commercial return = Public_Tmp6 Throughput = 65 }
             }
+            # Concentration flags only apply to the round right after they were set; clear them now that scoring is done
+            clr_province_flag = AgricultureInvestment6
+            clr_province_flag = AgricultureInvestment8
+            clr_province_flag = ForestryInvestment6
+            clr_province_flag = ForestryInvestment8
+            clr_province_flag = ExtractionInvestment6
+            clr_province_flag = ExtractionInvestment8
+            clr_province_flag = FisheryInvestment6
+            clr_province_flag = FisheryInvestment8
+            clr_province_flag = IndustrialInvestment6
+            clr_province_flag = IndustrialInvestment8
+            clr_province_flag = CommercialInvestment6
+            clr_province_flag = CommercialInvestment8
             #scores of every province added to the country
-            PREV = { 
+            PREV = {
                 change_key = { lhs = Public_Tmp1 which = PREV } 
                 change_key = { lhs = Public_Tmp2 which = PREV }
                 change_key = { lhs = Public_Tmp3 which = PREV }
@@ -514,8 +527,8 @@ Infra_DoSpendAI_Agriculture = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            AgricultureInvestment6 = { multiply_key = { lhs = $return$ value = 0.006 } clr_province_flag = AgricultureInvestment6 }
-            AgricultureInvestment8 = { multiply_key = { lhs = $return$ value = 0.004 } clr_province_flag = AgricultureInvestment8 }
+            AgricultureInvestment6 = { multiply_key = { lhs = $return$ value = 0.6 } clr_province_flag = AgricultureInvestment6 }
+            AgricultureInvestment8 = { multiply_key = { lhs = $return$ value = 0.4 } clr_province_flag = AgricultureInvestment8 }
         }     
         
         if = { # reduce score by size -> prevents financial collapses
@@ -612,8 +625,8 @@ Infra_DoSpendAI_Forestry = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            ForestryInvestment6 = { multiply_key = { lhs = $return$ value = 0.006 } clr_province_flag = ForestryInvestment6 }
-            ForestryInvestment8 = { multiply_key = { lhs = $return$ value = 0.004 } clr_province_flag = ForestryInvestment8 }
+            ForestryInvestment6 = { multiply_key = { lhs = $return$ value = 0.6 } clr_province_flag = ForestryInvestment6 }
+            ForestryInvestment8 = { multiply_key = { lhs = $return$ value = 0.4 } clr_province_flag = ForestryInvestment8 }
         }
            
         if = { # reduce score by size -> prevents financial collapses
@@ -720,8 +733,8 @@ Infra_DoSpendAI_Extraction = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            ExtractionInvestment6 = { multiply_key = { lhs = $return$ value = 0.006 } clr_province_flag = ExtractionInvestment6 }
-            ExtractionInvestment8 = { multiply_key = { lhs = $return$ value = 0.004 } clr_province_flag = ExtractionInvestment8 }
+            ExtractionInvestment6 = { multiply_key = { lhs = $return$ value = 0.6 } clr_province_flag = ExtractionInvestment6 }
+            ExtractionInvestment8 = { multiply_key = { lhs = $return$ value = 0.4 } clr_province_flag = ExtractionInvestment8 }
         }
         
         
@@ -829,8 +842,8 @@ Infra_DoSpendAI_Fishery = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            FisheryInvestment6 = { multiply_key = { lhs = $return$ value = 0.006 } clr_province_flag = FisheryInvestment6 }
-            FisheryInvestment8 = { multiply_key = { lhs = $return$ value = 0.004 } clr_province_flag = FisheryInvestment8 }
+            FisheryInvestment6 = { multiply_key = { lhs = $return$ value = 0.6 } clr_province_flag = FisheryInvestment6 }
+            FisheryInvestment8 = { multiply_key = { lhs = $return$ value = 0.4 } clr_province_flag = FisheryInvestment8 }
         }
            
         if = { # reduce score by size -> prevents financial collapses
@@ -932,8 +945,8 @@ Infra_DoSpendAI_Industrial = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            IndustrialInvestment6 = { multiply_key = { lhs = $return$ value = 0.005 } clr_province_flag = IndustrialInvestment6 }
-            IndustrialInvestment8 = { multiply_key = { lhs = $return$ value = 0.003 } clr_province_flag = IndustrialInvestment8 }
+            IndustrialInvestment6 = { multiply_key = { lhs = $return$ value = 0.5 } clr_province_flag = IndustrialInvestment6 }
+            IndustrialInvestment8 = { multiply_key = { lhs = $return$ value = 0.3 } clr_province_flag = IndustrialInvestment8 }
         }
         
         
@@ -1026,6 +1039,28 @@ Infra_DoSpendAI_Commercial = {
             multiply_key = { lhs = $return$ value = 0.5 }
         }
 
+        # Return per unit: profitable properties get priority (profit per unit of size; profitable median is about 0.24)
+        if = {
+            limit = {
+                check_key = { lhs = Building_$type$ value = 1 }
+            }
+            set_key = { lhs = Tmp_7 which = Building_$type$Gross }
+            divide_key = { lhs = Tmp_7 which = Building_$type$ }
+            if = {
+                limit = {
+                    check_key = { lhs = Tmp_7 value = 0.75 } # about the top 10%
+                }
+                multiply_key = { lhs = $return$ value = 2 }
+            }
+            else_if = {
+                limit = {
+                    check_key = { lhs = Tmp_7 value = 0.4 } # about the top 25%
+                }
+                multiply_key = { lhs = $return$ value = 1.5 }
+            }
+            set_key = { lhs = Tmp_7 value = 0 }
+        }
+
         #set_key = { lhs = Tax_Tmp0 which = Tax_CostPropAcademicRate }
         #multiply_key = { lhs = Tax_Tmp0 value = 0.01 }
         #change_key = { lhs = Tax_Tmp0 value = 1 }
@@ -1034,8 +1069,8 @@ Infra_DoSpendAI_Commercial = {
         
         trigger_switch = {
             on_trigger = has_province_flag 
-            CommercialInvestment6 = { multiply_key = { lhs = $return$ value = 0.006 } clr_province_flag = CommercialInvestment6 }
-            CommercialInvestment8 = { multiply_key = { lhs = $return$ value = 0.004 } clr_province_flag = CommercialInvestment8 }
+            CommercialInvestment6 = { multiply_key = { lhs = $return$ value = 0.6 } clr_province_flag = CommercialInvestment6 }
+            CommercialInvestment8 = { multiply_key = { lhs = $return$ value = 0.4 } clr_province_flag = CommercialInvestment8 }
         }
         
         if = { # reduce score by size -> prevents financial collapses
