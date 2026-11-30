@@ -421,6 +421,9 @@ Growth_DoMove = {
         Growth_ZoneHelper = { scope=bosphorous_strait_group cultg=greek_group SF=yes RE=yes NM=yes }
     }
 
+	# Capitals replace peasants lost to promotion from their hinterland
+	Growth_CapitalPull = yes
+
 	# Sum up all changes in total pops, migration etc. per province and set flag that pop was updated
     every_province = {
         limit = {
@@ -489,6 +492,79 @@ Growth_DoMove = {
         set_key = { lhs = Tmp_7 value = 0 }
 		Growth_ZoneReset = yes
     }
+}
+
+# Capital hinterland pull, outside the zone pool (whose flow is capped by the few peasants willing to leave)
+# Each capital replaces 75% of last year's net peasant promotion loss (SF_Promoted < 0; promotion runs after migration)
+# with peasants from its neighbouring provinces of the same owner, split by their peasants,
+# at most 2% of a neighbour's peasants per year.
+Growth_CapitalPull = {
+	every_country = {
+		limit = {
+			isValidCountry = yes
+		}
+		capital_scope = {
+			if = {
+				limit = {
+					isValidProv = yes
+					NOT = { check_key = { lhs = SF_Promoted value = -0.001 } }
+				}
+				set_province_flag = Growth_PullCapital
+				set_key = { lhs = Tmp_0 value = 0 }
+				set_key = { lhs = Tmp_1 which = SF_Promoted }
+				multiply_key = { lhs = Tmp_1 value = -0.75 }
+				set_key = { lhs = Tmp_2 value = 0 }
+
+				every_neighbor_province = {
+					limit = {
+						isValidProv = yes
+						check_key = { lhs = SF_Total value = 1 }
+						owner = { capital_scope = { has_province_flag = Growth_PullCapital } }
+					}
+					set_key = { lhs = Tmp_0 which = SF_Total }
+					PREV = { change_key = { lhs = Tmp_0 which = PREV } }
+				}
+
+				if = {
+					limit = {
+						check_key = { lhs = Tmp_0 value = 1 }
+					}
+					every_neighbor_province = {
+						limit = {
+							isValidProv = yes
+							check_key = { lhs = SF_Total value = 1 }
+							owner = { capital_scope = { has_province_flag = Growth_PullCapital } }
+						}
+						# demand * SF_Total / neighbour peasants (multiplied first to keep the decimals)
+						set_key = { lhs = Tmp_1 which = PREV }
+						multiply_key = { lhs = Tmp_1 which = SF_Total }
+						set_key = { lhs = Tmp_0 which = PREV }
+						divide_key = { lhs = Tmp_1 which = Tmp_0 }
+
+						# at most 2% of the neighbour's peasants
+						set_key = { lhs = Tmp_0 which = SF_Total }
+						multiply_key = { lhs = Tmp_0 value = 0.02 }
+						if = {
+							limit = {
+								check_key = { lhs = Tmp_1 which = Tmp_0 }
+							}
+							set_key = { lhs = Tmp_1 which = Tmp_0 }
+						}
+
+						change_key = { lhs = SF_Out which = Tmp_1 }
+						set_key = { lhs = Tmp_2 which = Tmp_1 }
+						PREV = { change_key = { lhs = Tmp_2 which = PREV } }
+					}
+					change_key = { lhs = SF_In which = Tmp_2 }
+				}
+
+				clr_province_flag = Growth_PullCapital
+				set_key = { lhs = Tmp_0 value = 0 }
+				set_key = { lhs = Tmp_1 value = 0 }
+				set_key = { lhs = Tmp_2 value = 0 }
+			}
+		}
+	}
 }
 
 # Peasant freedom multiplier on migration, based on peasant freedom and tenancy reform (province scope)
@@ -626,7 +702,7 @@ Growth_ZoneLocal = {
 
     # Calculate migration on province level
     # how many pops of each class want to go in vs. out
-    Growth_DoMove_HandleLocalMigration = { class = SF tmp = 2 seed = 30 freedom = Tmp_8 }
+    Growth_DoMove_HandleLocalMigration = { class = SF tmp = 2 seed = 30 freedom = Tmp_8 capital = yes }
     Growth_DoMove_HandleLocalMigration = { class = NM tmp = 3 seed = 2.5 }
     Growth_DoMove_HandleLocalMigration = { class = RE tmp = 4 seed = 5 industrial = yes }
     Growth_DoMove_HandleLocalMigration = { class = BG tmp = 6 seed = 0.05 }
@@ -777,6 +853,8 @@ Growth_ZoneSetFlow = {
 ## Conditionals:
 # $zone$ = enables 50% multiplier on amount of possible migration
 # $industrial$ = inward migration bonus if has the Industrialisation institution
+# $capital$ = inward migration x2 if the province is a capital
+# Capitals always need 25% more pressure than the zone average before pops migrate out
 ### Outputs:
 # Growth_MigOut$class$ = Outward migration absolute
 # Growth_MigIn$class$ = Inward migration absolute
@@ -810,6 +888,21 @@ Growth_DoMove_HandleLocalMigration = {
             limit = {
                 check_key = { lhs = Growth_Pressure$class$ which = Growth_MigAvg$class$ }
             }
+
+			# Capitals are sticky: pops only leave once pressure is more than 25% above the zone average,
+			# measured from that threshold (Pressure/Average pressure - 1.25)
+			if = {
+				limit = {
+					is_capital = yes
+				}
+				subtract_key = { lhs = Public_Tmp9 value = 0.25 }
+				if = {
+					limit = {
+						NOT = { check_key = { lhs = Public_Tmp9 value = 0 } }
+					}
+					set_key = { lhs = Public_Tmp9 value = 0 }
+				}
+			}
 
 			#       $class$_Total * (Pressure/Average pressure - 1) [[freedom] * Freedom modifier on migration] [[zone] * 0.5]
 			#       ------------------------------------------------------------
@@ -862,6 +955,15 @@ Growth_DoMove_HandleLocalMigration = {
 					owner = { has_institution = Industrialisation }
 				}
 				multiply_key = { lhs = Tmp_$tmp$ value = 2 }
+			}
+			]
+			[[capital]
+			# Capitals pull their class harder (e.g. peasants replacing those promoted to residents)
+			if = {
+				limit = {
+					is_capital = yes
+				}
+				multiply_key = { lhs = Tmp_$tmp$ value = 2 } # Yes, magic factors.. i love it!
 			}
 			]
 
