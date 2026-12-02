@@ -188,11 +188,21 @@ Tax_CalcCosts = {
 	Tax_GetPopScalar = { return=Public_Tmp4 TotalVar=Class_Total MaxPop=800 ReductionPer=0.5 }
 	Tax_GetPopScalar = { return=Public_Tmp5 TotalVar=SF_Total MaxPop=600 ReductionPer=0.5 }
 
-	Tax_CalcCostTax = { TaxName=LevyDraft Balance=2 }
-	Tax_CalcCostTax = { TaxName=LevyVolunt Balance=2 }
-	Tax_CalcCostTax = { TaxName=LevyFeudal Balance=5 }
-	Tax_CalcCostTax = { TaxName=LevyNoble Balance=4 saveNobleDivider=yes }
-	Tax_CalcCostTax = { TaxName=LevyUrban Balance=4 }
+	if = {
+		limit = { Tax_CanRaiseLocalLevies = yes }
+		Tax_PriceIfEligible = { TaxName=LevyDraft Balance=2 }
+		Tax_PriceIfEligible = { TaxName=LevyVolunt Balance=2 }
+		Tax_PriceIfEligible = { TaxName=LevyFeudal Balance=5 }
+		Tax_PriceIfEligible = { TaxName=LevyNoble Balance=4 saveNobleDivider=yes }
+		Tax_PriceIfEligible = { TaxName=LevyUrban Balance=4 }
+	}
+	else = {
+		set_key = { lhs = Tax_CostLevyDraftHigh value = 0 }
+		set_key = { lhs = Tax_CostLevyVoluntHigh value = 0 }
+		set_key = { lhs = Tax_CostLevyFeudalHigh value = 0 }
+		set_key = { lhs = Tax_CostLevyNobleHigh value = 0 }
+		set_key = { lhs = Tax_CostLevyUrbanHigh value = 0 }
+	}
 	Tax_CalcCostTax = { TaxName=LevyHorde Balance=4 }	#Make Horde Levies twice as expensive to not have Hordes dominate so much
 	
 	Tax_CalcCostTax = { TaxName=TaxLand Balance=0.125 }
@@ -212,13 +222,25 @@ Tax_CalcCosts = {
 	Tax_CalcCostTax = { TaxName=TaxSubst Balance=0.55 }
 	Tax_CalcCostTax = { TaxName=TaxAlcohol Balance=1.00 }
 	
-	Tax_CalcCostTax = { TaxName=PropAgriculture }
-	Tax_CalcCostTax = { TaxName=PropExtraction }
-	Tax_CalcCostTax = { TaxName=PropForestry }
-	Tax_CalcCostTax = { TaxName=PropFishery }
-	Tax_CalcCostTax = { TaxName=PropIndustrial }
-	Tax_CalcCostTax = { TaxName=PropAcademic }
-	Tax_CalcCostTax = { TaxName=PropCommercial }
+	if = {
+		limit = { Tax_AllowsPropertyMaintenance = yes }
+		Tax_PriceIfEligible = { TaxName=PropAgriculture Property=Agriculture }
+		Tax_PriceIfEligible = { TaxName=PropExtraction Property=Extraction }
+		Tax_PriceIfEligible = { TaxName=PropForestry Property=Forestry }
+		Tax_PriceIfEligible = { TaxName=PropFishery Property=Fishery }
+		Tax_PriceIfEligible = { TaxName=PropIndustrial Property=Industrial }
+		Tax_PriceIfEligible = { TaxName=PropAcademic Property=Academic }
+		Tax_PriceIfEligible = { TaxName=PropCommercial Property=Commercial }
+	}
+	else = {
+		set_key = { lhs = Tax_CostPropAgricultureHigh value = 0 }
+		set_key = { lhs = Tax_CostPropExtractionHigh value = 0 }
+		set_key = { lhs = Tax_CostPropForestryHigh value = 0 }
+		set_key = { lhs = Tax_CostPropFisheryHigh value = 0 }
+		set_key = { lhs = Tax_CostPropIndustrialHigh value = 0 }
+		set_key = { lhs = Tax_CostPropAcademicHigh value = 0 }
+		set_key = { lhs = Tax_CostPropCommercialHigh value = 0 }
+	}
 	
 	set_key = { lhs = Public_Tmp4 value = 0 }
 	set_key = { lhs = Public_Tmp5 value = 0 }
@@ -343,10 +365,19 @@ Tax_SetCanFlag = {
 	}
 }
 Tax_CalcCostTax = {
+	Tax_PriceIfEligible = {
+		TaxName=$TaxName$ CheckProvince=yes
+		[[Balance] Balance=$Balance$ ]
+		[[saveNobleDivider] saveNobleDivider=yes ]
+		[[useNobleLevy] useNobleLevy=yes ]
+	}
+}
+Tax_PriceIfEligible = {
 	if = {
 		limit = {
 			owner = { has_country_flag = Tax_CanCountry_$TaxName$ } # Set by Tax_SetCanFlags
-			Tax_$TaxName$CanProv = yes
+			[[CheckProvince] Tax_$TaxName$CanProv = yes ]
+			[[Property] Tax_HasPropertyToMaintain = { Property=$Property$ } ]
 		}
 		Tax_Cost$TaxName$Calc = { [[useNobleLevy] useNobleLevy=yes ] }
 		[[saveNobleDivider]
