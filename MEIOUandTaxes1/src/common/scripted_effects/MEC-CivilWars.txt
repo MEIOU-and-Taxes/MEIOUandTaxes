@@ -216,10 +216,66 @@ setup_civil_war = {
 	}
 }
 
+civil_war_clear_estate_flags = {
+	clr_country_flag = civil_war_NO_rebels
+	clr_country_flag = civil_war_CL_rebels
+	clr_country_flag = civil_war_BG_rebels
+	clr_country_flag = civil_war_TR_rebels
+}
+
+# Older saves store the estate on the government. Recover it on the rebel
+# before showing the settlement, so each pending event uses its own opponent.
+civil_war_prepare_settlement = {
+	FROM = {
+		if = {
+			limit = {
+				NOT = {
+					OR = {
+						has_country_flag = civil_war_NO_rebels
+						has_country_flag = civil_war_BG_rebels
+						has_country_flag = civil_war_CL_rebels
+						has_country_flag = civil_war_TR_rebels
+					}
+				}
+			}
+			if = {
+				limit = { civil_war_rebel_tag_family = { prefix = RB } }
+				set_country_flag = civil_war_BG_rebels
+			}
+			else_if = {
+				limit = { civil_war_rebel_tag_family = { prefix = RC } }
+				set_country_flag = civil_war_CL_rebels
+			}
+			else_if = {
+				limit = { civil_war_rebel_tag_family = { prefix = RT } }
+				set_country_flag = civil_war_TR_rebels
+			}
+			else_if = {
+				limit = { civil_war_rebel_tag_family = { prefix = RN } NOT = { tag = RN1 } }
+				set_country_flag = civil_war_NO_rebels
+			}
+			else = {
+				# Historic tribal land wars could use RN1. Keep the government's
+				# original choice for that ambiguous tag and for custom rebel tags.
+				ROOT = {
+					trigger_switch = {
+						on_trigger = has_country_flag
+						civil_war_NO_rebels = { FROM = { set_country_flag = civil_war_NO_rebels } }
+						civil_war_BG_rebels = { FROM = { set_country_flag = civil_war_BG_rebels } }
+						civil_war_CL_rebels = { FROM = { set_country_flag = civil_war_CL_rebels } }
+						civil_war_TR_rebels = { FROM = { set_country_flag = civil_war_TR_rebels } }
+					}
+				}
+			}
+		}
+	}
+}
+
 setup_civil_war_elite = {
 	### Setup general flags and keys
     set_country_flag = ongoing_civil_war
     set_country_flag = civil_war_orig_tag
+	civil_war_clear_estate_flags = yes
 	set_country_flag = civil_war_$elite$_rebels
 	set_country_flag = PriorityTag
 
@@ -284,6 +340,8 @@ setup_civil_war_elite = {
 	$rebel_tag$ = {
         set_country_flag = ongoing_civil_war
         set_country_flag = civil_war_rebel_tag
+		civil_war_clear_estate_flags = yes
+		set_country_flag = civil_war_$elite$_rebels
 		set_country_flag = PriorityTag
 		change_religion = $orig_scope$
 		change_technology_group = $orig_scope$
@@ -550,6 +608,7 @@ civil_war_adapt_rights_from_rebels = {
 civil_war_reset_flags_keys_gov = {
 	clr_country_flag = ongoing_civil_war
 	clr_country_flag = civil_war_orig_tag
+	civil_war_clear_estate_flags = yes
 
 	clr_country_flag = NO_ThreatCivilWar_Rights
 	clr_country_flag = BG_ThreatCivilWar_Rights
@@ -598,10 +657,7 @@ civil_war_reset_flags_keys_gov = {
 civil_war_reset_flags_keys_rebel = {
 	clr_country_flag = ongoing_civil_war
 	clr_country_flag = civil_war_rebel_tag
-	clr_country_flag = civil_war_NO_rebels
-	clr_country_flag = civil_war_CL_rebels
-	clr_country_flag = civil_war_BG_rebels
-	clr_country_flag = civil_war_TR_rebels
+	civil_war_clear_estate_flags = yes
 	Rights_ReformReset = yes
 
 	set_key = { lhs = cw_rebellion_strength_percentage value = 0 }
