@@ -191,7 +191,7 @@ Tax_CalcCosts = {
 	Tax_CalcCostTax = { TaxName=LevyDraft Balance=2 }
 	Tax_CalcCostTax = { TaxName=LevyVolunt Balance=2 }
 	Tax_CalcCostTax = { TaxName=LevyFeudal Balance=5 }
-	Tax_CalcCostTax = { TaxName=LevyNoble Balance=4 }
+	Tax_CalcCostTax = { TaxName=LevyNoble Balance=4 saveNobleDivider=yes }
 	Tax_CalcCostTax = { TaxName=LevyUrban Balance=4 }
 	Tax_CalcCostTax = { TaxName=LevyHorde Balance=4 }	#Make Horde Levies twice as expensive to not have Hordes dominate so much
 	
@@ -202,7 +202,7 @@ Tax_CalcCosts = {
 	Tax_CalcCostTax = { TaxName=TaxInherit Balance=0.2 }
 	Tax_CalcCostTax = { TaxName=TaxToll Balance=0.2 }
 	Tax_CalcCostTax = { TaxName=TaxPoll Balance=0.2 }
-	Tax_CalcCostTax = { TaxName=TaxNoble Balance=3.2  }
+	Tax_CalcCostTax = { TaxName=TaxNoble Balance=3.2 useNobleLevy=yes }
 	Tax_CalcCostTax = { TaxName=TaxCharter Balance=2.0  }
 	Tax_CalcCostTax = { TaxName=TaxTribute Balance=1.3  }
 
@@ -348,7 +348,11 @@ Tax_CalcCostTax = {
 			owner = { has_country_flag = Tax_CanCountry_$TaxName$ } # Set by Tax_SetCanFlags
 			Tax_$TaxName$CanProv = yes
 		}
-		Tax_Cost$TaxName$Calc = yes
+		Tax_Cost$TaxName$Calc = { [[useNobleLevy] useNobleLevy=yes ] }
+		[[saveNobleDivider]
+		# Tmp1 is free after the draft levy. The noble levy has already applied the 0.01 floor.
+		set_key = { lhs = TaxMana_Tmp1 which = TaxMana_Tmp2 }
+		]
 		multiply_key = { lhs = Tax_Cost$TaxName$High value = 0.45 } ### GLOBAL TAX BALANCER HERE
 		[[Balance] multiply_key = { lhs = Tax_Cost$TaxName$High value = $Balance$ } ] ### TAX BALANCER HERE
 		if = {
@@ -947,7 +951,19 @@ Tax_CostTaxNobleCalc = {
 		}
 		multiply_key = { lhs = TaxMana_Tmp0 value = 0.75 }
 	}
-	Tax_GetLoyDivider = { Class=NO }
+	# Standalone calls compute their own divider. In the census an eligible levy has a positive price.
+	if = {
+		limit = {
+			always = yes
+			[[useNobleLevy] NOT = { check_key = { lhs = Tax_CostLevyNobleHigh value = 0.05 } } ]
+		}
+		Tax_GetLoyDivider = { Class=NO }
+	}
+	[[useNobleLevy]
+	else = {
+		set_key = { lhs = TaxMana_Tmp2 which = TaxMana_Tmp1 }
+	}
+	]
 	
 	divide_key = { lhs = TaxMana_Tmp0 which = Tax_AdminEffic }
 	multiply_key = { lhs = TaxMana_Tmp0 which = Modi_TaxNobleCost }
