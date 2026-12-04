@@ -6,8 +6,8 @@ Growth_GetBirthProv = {
 	
     # Handle Birth and Death for each class with seperate values for birth and death rate
     # There is a exception handling for urban birthing
-    Growth_GetBirth = { class = SF rBirth = 1.00 rDeath = 1.05 rural = yes skipNomadOwner = yes }
-    Growth_GetBirth = { class = NM rBirth = 1.00 rDeath = 1.25 rural = yes skipNomadOwner = no }
+    Growth_GetBirth = { class = SF rBirth = 1.00 rDeath = 1.05 rural = yes  }
+    Growth_GetBirth = { class = NM rBirth = 1.00 rDeath = 1.25 nomads = yes }
     Growth_GetBirth = { class = RE rBirth = 0.80 rDeath = 1.25 urban = yes }
     Growth_GetBirth = { class = NO rBirth = 1.25 rDeath = 1.05 }
     Growth_GetBirth = { class = BG rBirth = 0.80 rDeath = 1.50 }
@@ -100,12 +100,7 @@ Growth_GetBirth = {
 			[[rural]
 				if = {
 					limit = {
-						NOT = {
-							AND = {
-								always = $skipNomadOwner$
-								owner = { is_nomad = yes }
-							}
-						} # skipNomadOwner = yes: no empty-land birth bonus under horde / steppe nomad owners (used for SF)
+						owner = { is_nomad = no }
 					}
 					set_key = { lhs = Tmp_2 value = 0 }
 					set_key = { lhs = Tmp_3 value = 0 }
@@ -176,7 +171,53 @@ Growth_GetBirth = {
 					}
 				}
 			]
+			[[nomads]
+				if = {
+					limit = {
+						owner = { is_nomad = yes }
+					}
+					set_key = { lhs = Tmp_2 value = 0 }
+					set_key = { lhs = Tmp_3 value = 0 }
 
+	                ### Calculate multiplier by agricultural filling
+					if = {
+						limit = {
+							has_province_flag = Building_AgricultureHas
+							check_key = { lhs = Building_AgricultureFill value = 0.001 }
+						}
+						set_key = { lhs = Tmp_2 which = Building_AgricultureFill }
+	                    set_key = { lhs = Tmp_4 which = Tmp_2 }
+
+						change_key = { lhs = Tmp_2 value = 0.30 }   # `Growth_BaseDividendBirthFromEmptyAgriculture~value`
+	                    multiply_key = { lhs = Tmp_4 value = 1.30 } # `Growth_MultDivisorBirthFromEmptyAgriculture~value`
+	                    change_key = { lhs = Tmp_4 value = 0.1 }   # `Growth_BaseDivisorBirthFromEmptyAgriculture~value`
+						divide_key = { lhs = Tmp_2 which = Tmp_4 }
+					}
+
+					### Check modifier constraints
+					if = {
+						limit = {
+							NOT = { is_key_equal = { lhs = Tmp_2 value = 0 } }
+						}
+
+						if = {
+							limit = {
+								check_key = { lhs = Tmp_2 value = 1.5 }            # `Growth_MaxBirthFromEmpty~value`
+							}
+							set_key = { lhs = Tmp_2 value = 1.5 }                  # `Growth_MaxBirthFromEmpty~value`
+						}
+
+						else_if = {
+							limit = {
+								NOT = { check_key = { lhs = Tmp_2 value = 0.95 } }  # `Growth_MinBirthFromEmpty~value`
+							}
+							set_key = { lhs = Tmp_2 value = 0.95 }                  # `Growth_MinBirthFromEmpty~value`
+						}
+
+						multiply_key = { lhs = Growth_Birth which = Tmp_2 }
+					}
+				}
+			]
 
 			set_key = { lhs = Growth_Death value = $rDeath$ }
             
