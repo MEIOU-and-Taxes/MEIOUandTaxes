@@ -313,6 +313,26 @@ AI_PrivilegeMain = {
 		}
 		set_country_flag = AI_Reform_CLAttendance
 	}
+	# Scientific Method: Monopoly on Learning blocks invention (lvl 2+) and spread/embrace (lvl 3)
+	if = {
+		limit = {
+			is_year = 1530
+			NOT = { has_institution = Scientific_Method }
+		}
+		if = { # already at lvl 2: push for lvl 1 to be able to invent it
+			limit = {
+				Privilege_Has = { Privilege=CLLearning Lvl=2 }
+			}
+			set_country_flag = AI_Reform_CLLearning
+		}
+		else_if = { # at lvl 3: only catch up to lvl 2 once aware of Scientific Method
+			limit = {
+				Privilege_Has = { Privilege=CLLearning Lvl=3 }
+				any_known_country = { has_institution = Scientific_Method }
+			}
+			set_country_flag = AI_Reform_CLLearning
+		}
+	}
 	if = { limit = { check_key = { lhs = Crpt_Reform value = 25 } }
 		set_country_flag = AI_Reform_BUExams
 		set_country_flag = AI_Reform_BUOversight
@@ -341,11 +361,42 @@ AI_PrivilegeMain = {
 		}
 		set_country_flag = AI_Reform_NOTitles
 	}
+	# Academia: invention needs BGGuild < 2, BUExams >= 2, BUOversight >= 1 (and innovativeness 50)
+	if = {
+		limit = {
+			Inst_Can_Academia = yes
+			has_institution = Scientific_Method
+			NOT = { has_institution = Academia }
+			innovativeness = 40
+		}
+		if = {
+			limit = { Privilege_HasGreater = { Privilege=BGGuild Lvl=2 } }
+			set_country_flag = AI_Reform_BGGuild
+		}
+		if = {
+			limit = { Privilege_NotHasGreater = { Privilege=BUExams Lvl=2 } }
+			set_country_flag = AI_Reform_BUExams
+		}
+		if = {
+			limit = { Privilege_NotHasGreater = { Privilege=BUOversight Lvl=1 } }
+			set_country_flag = AI_Reform_BUOversight
+		}
+	}
+	# Prerequisites: Civil Examinations 2 needs Bureaucratic Hiring first
+	if = {
+		limit = {
+			has_country_flag = AI_Reform_BUExams
+			Privilege_Has = { Privilege=BUExams Lvl=1 }
+			Privilege_NotHasGreater = { Privilege=BUHire Lvl=1 }
+		}
+		set_country_flag = AI_Reform_BUHire
+	}
 	# Prerequisites: these need Bureaucratic Hierarchy first
 	if = {
 		limit = {
 			Privilege_NotHasGreater = { Privilege=BUHierarchy Lvl=1 }
 			OR = {
+				has_country_flag = AI_Reform_BUExams
 				has_country_flag = AI_Reform_BUOversight
 				has_country_flag = AI_Reform_BUTenure
 				has_country_flag = AI_Reform_BUPolitics
