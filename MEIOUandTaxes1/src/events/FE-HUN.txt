@@ -589,7 +589,7 @@ country_event = {
 	}
 	immediate = {
 		set_country_flag = flavor_hun_12_happened
-		log = "FE-HUN:[GetYear]:[Root.GetName]:before proposing union was ruled by [Root.Monarch.GetName] [Root.Monarch.Dynasty.GetName]:flavor_hun.12"
+		#log = "FE-HUN:[GetYear]:[Root.GetName]:before proposing union was ruled by [Root.Monarch.GetName] [Root.Monarch.Dynasty.GetName]:flavor_hun.12" #suspected CTD during regency (Monarch/Dynasty may be empty)
 	}
 	option = {
 		name = "flavor_hun.12.a"
@@ -717,11 +717,21 @@ country_event = {
 	is_triggered_only = yes
 	
 	immediate = {
-		break_marriage = HUN ##Is this the source of CTD?
+		if = { #breaking non-existing marriages is suspected of crashing the game
+			limit = { marriage_with = HUN }
+			break_marriage = HUN
+		}
 	}
 	
 	option = {
 		name = "OPT.EXCELLENT"
+		trigger = { #30 days passed since the offer - make sure the union is still possible
+			exists = HUN
+			NOT = { tag = HUN }
+			is_subject = no
+			HUN = { is_subject = no }
+			NOT = { war_with = HUN }
+		}
 		log = "FE-HUN:[GetYear]:[Root.GetName]:accepted offer of creating union with [HUN.GetName]:flavor_hun.11"
 		ai_chance = {
 			factor = 90
