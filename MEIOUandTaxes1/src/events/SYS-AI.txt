@@ -171,10 +171,11 @@ country_event = {
 		# Public_Tmp1 = total budget
 		# Tmp_0 = budget handed to a builder (Public_Tmp5 for the CE builder: its route finder uses Tmp_0)
 		# Tmp_1 = What the builder left over
+		# Public_Tmp3 = Garrison budget (Amenities left over), Public_Tmp4 = Irrigation budget (Garrison left over)
 
 		### Build CE Buildings
 		set_key = { lhs = Public_Tmp5 which = Public_Tmp1 }
-		multiply_key = { lhs = Public_Tmp5 value = 0.45 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CE~value`
+		multiply_key = { lhs = Public_Tmp5 value = 0.40 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CE~value`
 
 		if = {
 			limit = {
@@ -187,7 +188,6 @@ country_event = {
 	
 			change_key = { lhs = Public_Tmp1 which = Public_Tmp2 } # Put left over back into pot
 		}
-
 
 		### Build Amenities in small cities (1 - BigCities_BudgetFraction)
 		AI_StateBuilding_FindBiggestCities = yes # find the 3 biggest cities in the country as event targets
@@ -203,6 +203,23 @@ country_event = {
 
 		### Build Amenities in 3 biggest cities + capital with the rest
 		AI_StateBuilding_Amenities_BiggestCities = { budget = Public_Tmp1 }
+
+		### Build Garrison with what Amenities left over, then Irrigation with what Garrison left over
+		set_key = { lhs = Public_Tmp3 which = Tmp_1 } # Amenities left over
+
+		if = {
+			limit = {
+				check_key = { lhs = Public_Tmp3 value = 100 }
+			}
+			AI_StateBuilding_Garrison = { budget = Public_Tmp3 }
+			set_key = { lhs = Public_Tmp4 which = Tmp_1 } # Garrison left over goes to Irrigation
+			if = {
+				limit = {
+					check_key = { lhs = Public_Tmp4 value = 100 }
+				}
+				AI_StateBuilding_Irrigation = { budget = Public_Tmp4 }
+			}
+		}
 
 		AI_StateBuilding_Cleanup = yes
     }
