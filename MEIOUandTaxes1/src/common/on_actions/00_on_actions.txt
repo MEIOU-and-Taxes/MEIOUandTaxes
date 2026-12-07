@@ -3676,7 +3676,7 @@ on_province_owner_change = {
 	events = {
 		DG_Convert.013
 		DG_Convert.003
-		SYS_Colony.001
+		SYS_Colony.001 # Expeditions initialize the province through this hook.
 		#DG_Convert.012 # To be investigated. Conversion by sword should be connected to a priv.
 		DG_Convert.014
 	}
@@ -4383,8 +4383,15 @@ on_colony_established = {
 
 	add_province_triggered_modifier = expansion_idea_overland_colonization_bonus
 
-	province_event = {
-		id = SYS_Colony.001
+	# The owner-change hook may have already initialized this province.
+	if = {
+		limit = {
+			isValidEmpty = yes
+			owner = { exists = yes }
+			NOT = { has_province_flag = Colony_Init }
+			NOT = { has_global_flag = POP_Sim }
+		}
+		province_event = { id = SYS_Colony.001 }
 	}
 }
 
@@ -4461,11 +4468,6 @@ on_capital_moved = {
 		}
 		FROM = { province_event = { id = tianxia.110 } }
 	}
-
-	#province_event = {
-	#	id = SYS_Colony.004 ## Spawn new industries
-	#	days = 2 #give capital_city.001 event a chance to move the capital to its proper place
-	#}
 }
 
 on_expanded_infrastructure = {
