@@ -15,6 +15,87 @@ Infra_SetBuildingMax = { # Sets provincial district max limits based on calculat
 	multiply_key = { lhs = Building_FisheryMax which = Modi_FisheryMax }
 }
 
+# Deforestation (colonial): converts forest into arable land in colonised American provinces once farmland is nearly full.
+# Cleared per year: Land_Forest x min(Land_CropOutput, 4.5) / 150 / (1 + Land_Rugged / 10); at least 1 on small islands.
+#   (2% at crop output 3 on flat land. Land_CropOutput already holds soil, water, growing period and heat.)
+# I know isnt super accurate proxy for sugar islands like carribean, but best we get here right now
+# Farmland gained = cleared x 0.5 x forest share (remaining forest is the poorer land).
+Infra_Deforest = {
+	if = {
+		limit = {
+			check_key = { lhs = Building_AgricultureFill value = 0.9 }
+			OR = {
+				continent = north_america
+				continent = south_america
+			}
+			check_key = { lhs = Land_Forest value = 0.001 }
+			check_key = { lhs = Land_CropOutput value = 2.0 }
+			owner = {
+				NOT = {
+					technology_group = north_american
+					technology_group = mesoamerican
+					technology_group = south_american
+					technology_group = andean
+					technology_group = high_american
+				}
+			}
+		}
+		# Tmp_1 = forest available above the floor: small islands (TN_Island with forest below 50) can be cleared completely,
+		set_key = { lhs = Tmp_1 which = Land_Forest }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_province_flag = TN_Island }
+					check_key = { lhs = Land_Forest value = 50 }
+				}
+			}
+			subtract_key = { lhs = Tmp_1 value = 50 }
+		}
+		if = {
+			limit = { check_key = { lhs = Tmp_1 value = 0.001 } }
+			# Tmp_0 = forest cleared this year
+			set_key = { lhs = Tmp_2 which = Land_CropOutput }
+			if = {
+				limit = { check_key = { lhs = Tmp_2 value = 4.5 } }
+				set_key = { lhs = Tmp_2 value = 4.5 }
+			}
+			set_key = { lhs = Tmp_0 which = Land_Forest }
+			multiply_key = { lhs = Tmp_0 which = Tmp_2 }
+			divide_key = { lhs = Tmp_0 value = 150 }
+			set_key = { lhs = Tmp_2 which = Land_Rugged }
+			divide_key = { lhs = Tmp_2 value = 10 }
+			change_key = { lhs = Tmp_2 value = 1 }
+			divide_key = { lhs = Tmp_0 which = Tmp_2 }
+			if = { # small islands clear at least 1 per year (forest below 50 only gets here on a TN_Island)
+				limit = {
+					NOT = { check_key = { lhs = Land_Forest value = 50 } }
+					NOT = { check_key = { lhs = Tmp_0 value = 1 } }
+				}
+				set_key = { lhs = Tmp_0 value = 1 }
+			}
+			if = {
+				limit = { check_key = { lhs = Tmp_0 which = Tmp_1 } }
+				set_key = { lhs = Tmp_0 which = Tmp_1 }
+			}
+
+			# Farmland gained = cleared x Land_Forest / (Land_Forest + Land_Size) x 0.5
+			set_key = { lhs = Tmp_1 which = Land_Forest }
+			change_key = { lhs = Tmp_1 which = Land_Size }
+			set_key = { lhs = Tmp_2 which = Tmp_0 }
+			multiply_key = { lhs = Tmp_2 which = Land_Forest }
+			divide_key = { lhs = Tmp_2 which = Tmp_1 }
+			multiply_key = { lhs = Tmp_2 value = 0.5 }
+
+			# Apply
+			subtract_key = { lhs = Land_Forest which = Tmp_0 }
+			change_key = { lhs = Land_Size which = Tmp_2 }
+		}
+		set_key = { lhs = Tmp_0 value = 0 }
+		set_key = { lhs = Tmp_1 value = 0 }
+		set_key = { lhs = Tmp_2 value = 0 }
+	}
+}
+
 Infra_AddExtractionSizeForCoal = {
 	if = {
 		limit = {

@@ -896,6 +896,127 @@ AI_StateBuilding_TryAmenities = {
 	}
 }
 
+AI_StateBuilding_Garrison = {
+	############################
+	### Building of Garrison ###
+	############################
+	# Get budget:
+	set_key = { lhs = Tmp_1 which = $budget$ }
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_1 value = 0.001 } #budget left?
+		}
+		every_owned_province = {
+			limit = {
+				development = 9
+				Infra_CanGarrison = yes
+				Infra_CanConstruct = yes
+				NOT = { check_key = { lhs = Infra_Garrison value = 1 } } # for now only build up to Garrison rank 1
+				NOT = { check_key = { lhs = Infra_InConstGarrison value = 0.001 } }
+			}
+
+			AI_StateBuilding_TryGarrison = yes
+		}
+	}
+}
+
+AI_StateBuilding_TryGarrison = {
+	set_key = { lhs = Tmp_1 which = ROOT } # get remaining budget - set in AI_StateBuilding_Garrison
+
+	set_key = { lhs = Tmp_8 which = Infra_GarrisonGoal } # get units for next garrison rank
+	subtract_key = { lhs = Tmp_8 which = Infra_GarrisonSize } # subtract current unit size
+	subtract_key = { lhs = Tmp_8 which = Infra_InConstGarrison } # units in construction
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_8 value = 1 } # at least 1 unit to build
+		}
+		set_key = { lhs = Tmp_9 which = Tmp_8 }
+		multiply_key = { lhs = Tmp_9 which = Infra_GarrisonSizeCost1 } # cost per unit --> this is the total costs for construction
+
+		# Check budget vs. cost and then built stuff
+		if = {
+			limit = {
+				check_key = { lhs = Tmp_1 which = Tmp_9 } # if budget greater costs
+			}
+
+			ROOT = {
+				set_key = { lhs = Tmp_9 which = PREV } # get costs into country
+				subtract_key = { lhs = Tmp_1 which = Tmp_9 } # remove costs from budget
+				POP_RemoveDucat = { type = which inp = Tmp_9 } # remove actual ducats
+			}
+
+			change_key = { lhs = Infra_Wealth which = Tmp_9 } # add construction money to infra wealth pool
+
+			set_key = { lhs = Construct_Parallel value = 4 }
+			log = "[This.GetName] AI builds Garrison here for [This.GV_Tmp_9] ducats"
+			Infra_StartProject = { id = 14 height = Tmp_8 width = Construct_Parallel } # build garrison (id=14)
+		}
+	}
+}
+
+AI_StateBuilding_Irrigation = {
+	##############################
+	### Building of Irrigation ###
+	##############################
+	# Get budget:
+	set_key = { lhs = Tmp_1 which = $budget$ }
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_1 value = 0.001 } #budget left?
+		}
+		every_owned_province = {
+			limit = {
+				Infra_CanIrrigation = yes
+				Infra_CanConstruct = yes
+				check_key = { lhs = Building_AgricultureFill value = 0.75 } # min. 75% 
+				check_key = { lhs = Land_CropOutput value = 2.25 } # min. crop output 
+				NOT = { check_key = { lhs = Infra_Irrigation value = 7 } }
+				NOT = { check_key = { lhs = Infra_InConstIrrigation value = 0.001 } }
+			}
+
+			AI_StateBuilding_TryIrrigation = yes
+		}
+	}
+}
+
+AI_StateBuilding_TryIrrigation = {
+	set_key = { lhs = Tmp_1 which = ROOT } # get remaining budget
+
+	set_key = { lhs = Tmp_8 which = Infra_IrrigationGoal } # get units for next irrigation rank
+	subtract_key = { lhs = Tmp_8 which = Infra_IrrigationSize } # subtract current unit size
+	subtract_key = { lhs = Tmp_8 which = Infra_InConstIrrigation } # units in construction
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_8 value = 1 } # at least 1 unit to build
+		}
+		set_key = { lhs = Tmp_9 which = Tmp_8 }
+		multiply_key = { lhs = Tmp_9 which = Infra_IrrigationSizeCost1 } # cost per unit --> this is the total costs for construction
+
+		# Check budget vs. cost and then built stuff
+		if = {
+			limit = {
+				check_key = { lhs = Tmp_1 which = Tmp_9 } # if budget greater costs
+			}
+
+			ROOT = {
+				set_key = { lhs = Tmp_9 which = PREV } # get costs into country
+				subtract_key = { lhs = Tmp_1 which = Tmp_9 } # remove costs from budget
+				POP_RemoveDucat = { type = which inp = Tmp_9 } # remove actual ducats
+			}
+
+			change_key = { lhs = Infra_Wealth which = Tmp_9 } # add construction money to infra wealth pool
+
+			set_key = { lhs = Construct_Parallel value = 4 }
+			log = "[This.GetName] AI builds Irrigation here for [This.GV_Tmp_9] ducats"
+			Infra_StartProject = { id = 11 height = Tmp_8 width = Construct_Parallel } # build irrigation (id=11)
+		}
+	}
+}
+
 AI_StateBuilding_Cleanup = {
 	set_key = { lhs = Tmp_0 value = 0 }	
 	set_key = { lhs = Tmp_1 value = 0 }
@@ -926,6 +1047,7 @@ AI_StateBuilding_Cleanup = {
 		set_key = { lhs = Tmp_9 value = 0 }
 		set_key = { lhs = Public_Tmp1 value = 0 }
 		set_key = { lhs = Public_Tmp2 value = 0 }
+		set_key = { lhs = Public_Tmp3 value = 0 }
 		set_key = { lhs = Public_Tmp4 value = 0 }
 	}
 }
