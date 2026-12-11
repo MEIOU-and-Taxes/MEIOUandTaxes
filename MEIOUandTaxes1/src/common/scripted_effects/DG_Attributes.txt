@@ -783,18 +783,31 @@ MN_GetInfrast_Helper = {
 		if = {
 			limit = { is_key_equal = { lhs = MN_S$slot$ which = DG_Tmp1 } }
 			change_key = { lhs = MN_S$slot$INF value = 5 }
+			# State religion buff from Priv
+			if = {
+				limit = { owner = { Privilege_Has = { Privilege=CLLearning Lvl=2 } } }
+				change_key = { lhs = MN_S$slot$INF value = 5 }
+			}
+			else_if = {
+				limit = { owner = { Privilege_Has = { Privilege=CLLearning Lvl=3 } } }
+				change_key = { lhs = MN_S$slot$INF value = 15 }
+			}			
 		}
 		else = {
 			change_key = { lhs = MN_S$slot$INF value = 1 }
+			# Other religion change from Priv
+			if = {
+				limit = { owner = { Privilege_Has = { Privilege=CLOffice Lvl=1 } } }
+				multiply_key = { lhs = MN_S$slot$INF value = 0.9 }
+			}
+			else_if = {
+				limit = { owner = { Privilege_Has = { Privilege=CLOffice Lvl=2 } } }
+				multiply_key = { lhs = MN_S$slot$INF value = 0.75 }
+			}			
 		}
 		
 		#Entrenchment starts at 50%
 		set_key = { lhs = MN_S$slot$ENT value = 50 }
-		#The fewer the number, the more zealot they are
-#		set_key = { lhs = DG_Tmp1 value = 100 }
-#		subtract_key = { lhs = DG_Tmp1 which = MN_S$slot$TotP }
-#		multiply_key = { lhs = MN_S$slot$ENT which = DG_Tmp1 }
-#		divide_key = { lhs = MN_S$slot$ENT value = 100 }
 		#Effect of harsh terrains
 		if = {
 			limit = { forest_trigger = yes }
@@ -903,6 +916,7 @@ MN_GetInfrast_Helper = {
 			limit = { is_key_equal = { lhs = MN_S$slot$ which = DG_Tmp1 } }
 			change_key = { lhs = MN_S$slot$ENT value = 25 }
 		}
+
 		#Entrenchment should be between 0.01 and 100
 		if = {
 			limit = { NOT = { check_key = { lhs = MN_S$slot$ENT value = 0.01 } } }
@@ -912,6 +926,17 @@ MN_GetInfrast_Helper = {
 			limit = { check_key = { lhs = MN_S$slot$ENT value = 100 } }
 			set_key = { lhs = MN_S$slot$ENT value = 100 }
 		}
+
+		#Infrastructure should be between 0.01 and 100, definetly not go below 0, not sure if we accidently could
+		if = {
+			limit = { NOT = { check_key = { lhs = MN_S$slot$INF  value = 0.01 } } }
+			set_key = { lhs = MN_S$slot$INF  value = 0.01 }
+		}
+		else_if = {
+			limit = { check_key = { lhs = MN_S$slot$INF  value = 100 } }
+			set_key = { lhs = MN_S$slot$INF  value = 100 }
+		}
+
 	}
 }
 
@@ -954,10 +979,7 @@ MN_RlgShift_Helper = {
 		set_key = { lhs = DG_Tmp3 which = MN_S$slot$ENT }
 		multiply_key = { lhs = DG_Tmp3 value = 2 }
 		change_key = { lhs = DG_Tmp3 value = 75 }
-		if = {
-			limit = { NOT = { is_key_equal = { lhs = DG_Tmp3 value = 0 } } }
-			divide_key = { lhs = DG_Tmp2			which = DG_Tmp3 }
-		}
+		divide_key = { lhs = DG_Tmp2 which = DG_Tmp3 }
 
 		multiply_key = { lhs = DG_Tmp1 which = DG_Tmp2 }
 
@@ -965,10 +987,7 @@ MN_RlgShift_Helper = {
 		multiply_key = { lhs = DG_Tmp2 value = 5 }
 		set_key = { lhs = DG_Tmp3 which = MN_S$slot$INF }
 		change_key = { lhs = DG_Tmp3 value = 5 }
-		if = {
-			limit = { NOT = { is_key_equal = { lhs = DG_Tmp3 value = 0 } } }
-			divide_key = { lhs = DG_Tmp2			which = DG_Tmp3 }
-		}
+		divide_key = { lhs = DG_Tmp2 which = DG_Tmp3 }
 
 		multiply_key = { lhs = DG_Tmp1 which = DG_Tmp2 }
 		multiply_key = { lhs = DG_Tmp1 value = 0.01 } # bring back to % range
@@ -979,7 +998,10 @@ MN_RlgShift_Helper = {
 				is_key_equal = { lhs = MN_S$slot$ which = MN_S0 }
 				NOT = { is_key_equal = { lhs = DG_Tmp0 which = MN_S0 } }
 			}
-			change_key = { lhs = DG_Tmp1 value = -0.010 }
+			change_key = { lhs = DG_Tmp1 value = -0.012 }
+		}
+		else = {
+			change_key = { lhs = DG_Tmp1 value = -0.01 }
 		}
 
 		#Preacher Impact and Special Cases
@@ -998,7 +1020,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 1.2 } # 20% more preacher strength after 
 			}
 			if = {
-				limit = { owner = { religion = catholic } NOT = { culture_group = owner } }
+				limit = { owner = { religion = catholic } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 } # -10% preacher strength if province has different culture group
 			}
 			if = {
@@ -1044,7 +1066,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 0.75 } # -25% preacher strength if province isnt fully protestant and country made religious compromise
 			}
 			if = {
-				limit = { owner = { religion = protestant } NOT = { culture_group = owner } }
+				limit = { owner = { religion = protestant } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 } # -10% preacher strength for culture gruop difference
 			}
 		}
@@ -1070,7 +1092,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 0.75 }
 			}
 			if = {
-				limit = { owner = { religion = reformed } NOT = { culture_group = owner } }
+				limit = { owner = { religion = reformed } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 }
 			}
 		}
@@ -1096,7 +1118,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 0.75 }
 			}
 			if = {
-				limit = { owner = { religion = hussite } NOT = { culture_group = owner } }
+				limit = { owner = { religion = hussite } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 }
 			}
 		}
@@ -1122,7 +1144,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 0.75 }
 			}
 			if = {
-				limit = { owner = { religion = waldensian } NOT = { culture_group = owner } }
+				limit = { owner = { religion = waldensian } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 }
 			}
 		}
@@ -1148,7 +1170,7 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp3 value = 0.75 }
 			}
 			if = {
-				limit = { owner = { religion = lollard } NOT = { culture_group = owner } }
+				limit = { owner = { religion = lollard } NOT = { owner = { culture_group = PREV } } }
 				multiply_key = { lhs = DG_Tmp3 value = 0.9 }
 			}
 		}
@@ -1180,7 +1202,7 @@ MN_RlgShift_Helper = {
 		#Impact of the Tolerance Tenet
 		if = {
 			limit = { owner = { is_key_equal = { lhs = aspect_25 value = 1 } } } #One Faith
-			multiply_key = { lhs = DG_Tmp1 value = 10 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+			multiply_key = { lhs = DG_Tmp1 value = 5 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 		}
 		else_if = {
 			limit = { owner = { is_key_equal = { lhs = aspect_25 value = 2 } } } #One Faith with Limited Tolerance
@@ -1199,11 +1221,11 @@ MN_RlgShift_Helper = {
 				multiply_key = { lhs = DG_Tmp1 value = 0 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 			else = {
-				multiply_key = { lhs = DG_Tmp1 value = 10 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+				multiply_key = { lhs = DG_Tmp1 value = 5 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 		}
 		else_if = {
-			limit = { owner = { is_key_equal = { lhs = aspect_25 value = 3 } } } #Selective Tolerance - Children of the book don't shift
+			limit = { owner = { is_key_equal = { lhs = aspect_25 value = 3 } } } #Selective Tolerance - Children of the book shift by a small amount
 			if = {
 				limit = {
 					owner = { OR = { religion_group = christian religion_group = muslim religion_group = jewish_group } }
@@ -1212,10 +1234,10 @@ MN_RlgShift_Helper = {
 					NOT = { is_key_equal = { lhs = MN_S$slot$ value = 33 } }
 					
 				}
-				multiply_key = { lhs = DG_Tmp1 value = 10 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+				multiply_key = { lhs = DG_Tmp1 value = 5 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 			else = {
-				multiply_key = { lhs = DG_Tmp1 value = 0 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+				multiply_key = { lhs = DG_Tmp1 value = 2 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 		}
 		else_if = {
@@ -1225,10 +1247,10 @@ MN_RlgShift_Helper = {
 					owner = { OR = { religion_group = christian religion_group = muslim religion_group = buddhism religion_group = philosophy religion_group = dharmic  religion_group = zro_group religion_group = jewish_group } }
 					check_key = { lhs = MN_S$slot$ value = 34 }		#Just convert the pagans
 				}
-				multiply_key = { lhs = DG_Tmp1 value = 10 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+				multiply_key = { lhs = DG_Tmp1 value = 5 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 			else = {
-				multiply_key = { lhs = DG_Tmp1 value = 3.14 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+				multiply_key = { lhs = DG_Tmp1 value = 2 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 			}
 		}
 		else_if = {
@@ -1237,7 +1259,7 @@ MN_RlgShift_Helper = {
 		}
 		else_if = {
 			limit = { owner = { is_key_equal = { lhs = aspect_25 value = 6 } } } #Undefined
-			multiply_key = { lhs = DG_Tmp1 value = 5 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
+			multiply_key = { lhs = DG_Tmp1 value = 2 } # BALANCE Factor <- use this to increase or decrease overall speed of passive conversion
 		}
 		
 		change_key = { lhs = DG_Tmp1 which = DG_Tmp3 } # add preacher strength to passive conversion based on tolerance
@@ -1258,6 +1280,15 @@ MN_RlgShift_Helper = {
 			limit = { has_global_flag = historical_religion }
 			multiply_key = { lhs = DG_Tmp1 value = 0.5 } # half passive conversion speed at historic religion game setting
 		}
+
+		if = {
+			limit = { owner = { Privilege_Has = { Privilege=CLAttendance Lvl=3 } } }
+			multiply_key = { lhs = DG_Tmp1 value = 1.5 }
+		}
+		else_if = {
+			limit = { owner = { Privilege_Has = { Privilege=CLAttendance Lvl=2 } } }
+			multiply_key = { lhs = DG_Tmp1 value = 1.2 }
+		}	
 		
 		#Handling Missionaries
 		set_key = { lhs = DG_Tmp6 which = MN_S$slot$Tolerance }
@@ -1268,8 +1299,9 @@ MN_RlgShift_Helper = {
 				limit = { check_key = { lhs = MN_S$slot$MStrength value = 0 } }
 				change_key = { lhs = DG_Tmp5 which = MN_S$slot$MStrength }
 			}
-			multiply_key = { lhs = DG_Tmp6 value = -0.5 }
+			multiply_key = { lhs = DG_Tmp6 value = -0.8 }
 			multiply_key = { lhs = DG_Tmp5 which = DG_Tmp6 }	# missionary strength impact based on tolerance
+			multiply_key = { lhs = DG_Tmp5 value = 0.01 }		# bring back to %
 			subtract_key = { lhs = DG_Tmp1 which = DG_Tmp5 }	# add missionary strength effect to passive conversion
 		}
 		else_if = {
@@ -1279,8 +1311,9 @@ MN_RlgShift_Helper = {
 				limit = { check_key = { lhs = MN_S$slot$MStrength value = 0 } }
 				change_key = { lhs = DG_Tmp5 which = MN_S$slot$MStrength }
 			}
-			multiply_key = { lhs = DG_Tmp6 value = -0.2 }
+			multiply_key = { lhs = DG_Tmp6 value = -0.5 }
 			multiply_key = { lhs = DG_Tmp5 which = DG_Tmp6 }	# missionary strength impact based on tolerance
+			multiply_key = { lhs = DG_Tmp5 value = 0.01 }		# bring back to % 
 			subtract_key = { lhs = DG_Tmp1 which = DG_Tmp5 }	# add minority missionary effect to passive conversion
 		}
 		else_if = {
@@ -1290,8 +1323,9 @@ MN_RlgShift_Helper = {
 				limit = { check_key = { lhs = MN_S$slot$MStrength value = 0 } }
 				change_key = { lhs = DG_Tmp5 which = MN_S$slot$MStrength }
 			}
-			multiply_key = { lhs = DG_Tmp6 value = -0.1 }
+			multiply_key = { lhs = DG_Tmp6 value = -0.02 }
 			multiply_key = { lhs = DG_Tmp5 which = DG_Tmp6 }	# missionary strength impact based on tolerance
+			multiply_key = { lhs = DG_Tmp5 value = 0.01 }		# bring back to % range
 			subtract_key = { lhs = DG_Tmp1 which = DG_Tmp5 }	# effect of neighboring provinces having a missionary on conversion strength
 		}
 
@@ -1302,13 +1336,15 @@ MN_RlgShift_Helper = {
 				NOT = { check_key = { lhs = MN_S$slot$ value = 7 } }
 				has_province_modifier = jesuit_activity
 			}
+			set_key = { lhs = DG_Tmp6 which = MN_S$slot$Tolerance } # reset, missionary blocks above already multiplied DG_Tmp6
 			set_key = { lhs = DG_Tmp5 value = 0.75 }
 			if = {
 				limit = { check_key = { lhs = MN_S$slot$MStrength value = 0 } }
 				change_key = { lhs = DG_Tmp5 which = MN_S$slot$MStrength }
 			}
-			multiply_key = { lhs = DG_Tmp6 value = -0.2 }
+			multiply_key = { lhs = DG_Tmp6 value = -0.1 }
 			multiply_key = { lhs = DG_Tmp5 which = DG_Tmp6 }	# missionary strength impact based on tolerance
+			multiply_key = { lhs = DG_Tmp5 value = 0.01 }		# bring back to % range
 			subtract_key = { lhs = DG_Tmp1 which = DG_Tmp5 }	# add minority missionary effect to passive conversion
 		}
 
@@ -1321,7 +1357,8 @@ MN_RlgShift_Helper = {
 			limit = { owner = { western_christian = yes is_key_equal = { lhs = aspect_04 value = 3 } } } #Vernacular Bible
 			change_key = { lhs = DG_Tmp1 value = -0.050 } # additive modifier of 5% of population per year on passive conversion from religious aspect
 		}
-		
+
+
 		### Calculate actual effects on religious setup
 		# if class is present modify its setup by multiplying a base value with calculated passive religious conversion %
 		# Base values: Rural 40%, Urban 50%, Notables 25%
@@ -1331,7 +1368,12 @@ MN_RlgShift_Helper = {
 		}
 		else = {
 			set_key = { lhs = MN_S$slot$Rur_Var which = DG_Tmp1 }
-			multiply_key = { lhs = MN_S$slot$Rur_Var value = 0.40 }
+			multiply_key = { lhs = MN_S$slot$Rur_Var which = MN_S$slot$RurN }
+			multiply_key = { lhs = MN_S$slot$Rur_Var value = 0.08 }
+			if = {
+				limit = { NOT = { check_key = { lhs = DG_Tmp1 value = 0 } } } # only when shifting towards owner religion
+				change_key = { lhs = MN_S$slot$Rur_Var value = -0.025 }
+			}
 		}
 		if = {
 			limit = { OR = { is_key_equal = { lhs = MN_S$slot$UrbN value = 0 } NOT = { check_key = { lhs = Class_Urban value = 0.001 } } } }
@@ -1339,7 +1381,12 @@ MN_RlgShift_Helper = {
 		}
 		else = {
 			set_key = { lhs = MN_S$slot$Urb_Var which = DG_Tmp1 }
-			multiply_key = { lhs = MN_S$slot$Urb_Var value = 0.50 }
+			multiply_key = { lhs = MN_S$slot$Urb_Var which = MN_S$slot$UrbN }
+			multiply_key = { lhs = MN_S$slot$Urb_Var value = 0.15 }
+			if = {
+				limit = { NOT = { check_key = { lhs = DG_Tmp1 value = 0 } } }
+				change_key = { lhs = MN_S$slot$Urb_Var value = -0.010 } 
+			}
 		}
 		if = {
 			limit = { OR = { is_key_equal = { lhs = MN_S$slot$NotN value = 0 } NOT = { check_key = { lhs = Class_Notables value = 0.001 } } } }
@@ -1347,7 +1394,12 @@ MN_RlgShift_Helper = {
 		}
 		else = {
 			set_key = { lhs = MN_S$slot$Not_Var which = DG_Tmp1 }
-			multiply_key = { lhs = MN_S$slot$Not_Var value = 0.25 }
+			multiply_key = { lhs = MN_S$slot$Not_Var which = MN_S$slot$NotN }
+			multiply_key = { lhs = MN_S$slot$Not_Var value = 0.4 }
+			if = {
+				limit = { NOT = { check_key = { lhs = DG_Tmp1 value = 0 } } } 
+				change_key = { lhs = MN_S$slot$Not_Var value = -0.005 } 
+			}
 		}
 
 		# sum up the total variance of the religious shift
@@ -1374,12 +1426,12 @@ MN_RlgShift = {
 	if = {
 		limit = { NOT = { is_key_equal = { lhs = MN_S0 which = DG_Tmp0 } } }
 		MN_AddReligion = { type = which religion = DG_Tmp0 }
-
-		set_key      = { lhs = DG_Tmp2 value = 0.050 }
-		set_key      = { lhs = DG_Tmp3 value = 0.250 }
-		set_key      = { lhs = DG_Tmp4 value = 0.050 }
 		
+		set_key = { lhs = DG_Tmp2 value = 0.2 } # Rural
+		set_key = { lhs = DG_Tmp3 value = 0.150 } # Urban
+		set_key = { lhs = DG_Tmp4 value = 0.075 } # Notables		
 		MN_HeresyHelper = { to = DG_Tmp0 typeto = which from = MN_S0 typefrom = which }
+
 
 		set_key = { lhs = DG_Tmp2 value = 0 }
 		set_key = { lhs = DG_Tmp3 value = 0 }
@@ -1390,6 +1442,10 @@ MN_RlgShift = {
 		 value = religion
 		 who = owner
 	}
+
+	# share of the owner religion, used to slow down early conversion in MN_RlgShift_Helper
+	set_key = { lhs = DG_Tmp7 value = 0 }
+	MN_GetProportionReligion = { typeReligion = which religion = DG_Tmp0 return = DG_Tmp7 }
 
 	# calculate passive conversion
 	MN_RlgShift_Helper = { slot = 0 }
@@ -1578,6 +1634,7 @@ MN_RlgShift = {
 	}
 	set_key = { lhs = DG_Tmp0 value = 0 }
 	set_key = { lhs = DG_Tmp1 value = 0 }
+	set_key = { lhs = DG_Tmp7 value = 0 }
 }
 
 #Impact on minority attributes
@@ -1672,15 +1729,30 @@ MN_Autonomy_Helper = {
 	subtract_key = { lhs = DG_Tmp7 which = MN_S$slot$Tolerance }
 	multiply_key = { lhs = DG_Tmp7 value = 0.05 }
 	multiply_key = { lhs = DG_Tmp7 which = MN_S$slot$TotP }
+	if = { # if we add another effect for this, make the API support it, would needs new keys
+		limit = { owner = { Privilege_Has = { Privilege=CLInquisition Lvl=0 } } }
+		multiply_key = { lhs = DG_Tmp7 value = 0.50 }
+	}
+	else_if = {
+		limit = { owner = { Privilege_Has = { Privilege=CLInquisition Lvl=1 } } }
+		multiply_key = { lhs = DG_Tmp7 value = 0.75 }
+	}
+	else_if = {
+		limit = { owner = { Privilege_Has = { Privilege=CLInquisition Lvl=2 } } }
+		multiply_key = { lhs = DG_Tmp7 value = 1.25 }
+	}
+	else_if = {
+		limit = { owner = { Privilege_Has = { Privilege=CLInquisition Lvl=3 } } }
+		multiply_key = { lhs = DG_Tmp7 value = 1.5 }
+	}		
 	if = {
-		limit = { check_key = { lhs = DG_Tmp7 value = 0.001 } }
+		limit = { check_key = { lhs = DG_Tmp7 value = 0.5 } } # prevent super marginal amounts
 		change_key = { lhs = DG_Tmp1 which = DG_Tmp7 }	#Update the autonomy to be added
 	}
 }
 
 
 MN_Autonomy = {
-    if = {
         set_key = { lhs = DG_Tmp1 value = 0 }	#Reset our value just to be sure
 
 		#Do the autonomy helper for all slots
@@ -1722,7 +1794,6 @@ MN_Autonomy = {
 		#Reset our values to zero to not clog the savefile
         set_key = { lhs = DG_Tmp1 value = 0 }
 		set_key = { lhs = DG_Tmp7 value = 0 }
-    }
 }
 
 #Adds a trauma corresponding to the size of the minority, impacted by the strength set by event.

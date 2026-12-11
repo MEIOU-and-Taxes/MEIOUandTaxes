@@ -1332,7 +1332,6 @@ country_event = { # scenario description event
 	option = {
 		name = "EVT_AI"
 		country_event = { id = setup_event.101 days = 0 }
-		country_event = { id = AI_Invest.5 days = 30 } #informing player about auto-invest option
 	}
 }
 
@@ -1971,12 +1970,6 @@ country_event = {
 	
 	is_triggered_only = yes
 
-	immediate = {
-		hidden_effect = {
-			set_country_flag = Alpha33
-		}
-	}
-
 	option = {
 		name = "setup_event.102.opta"
 		highlight = yes
@@ -1991,7 +1984,7 @@ country_event = {
 		}
 		country_event = { id = setup_event.107 days = 1 }
 		country_event = { id = setup_event.201 days = 3 }
-	}
+	}	
 	option = {
 		name = "setup_event.102.optb"
 		hidden_effect = {
@@ -1999,22 +1992,203 @@ country_event = {
 		}
 	}
 	option = {
+		name = "setup_event.102.optv"
+		hidden_effect = {
+			country_event = { id = setup_event.108 }
+		}
+	}
+	option = {
+		name = "setup_event.102.optw"
+		hidden_effect = {
+			country_event = { id = setup_event.110 }
+		}
+	}
+
+}
+
+# First time playing: point to the Naples tutorial mission tree and offer to switch to KNP
+country_event = {
+	id = setup_event.110
+	title = "setup_event.110.name"
+	desc = "setup_event.110.desc"
+	picture = MEIOU_AND_TAXES_eventPicture
+
+	is_triggered_only = yes
+
+	trigger = {
+		ai = no
+	}
+
+	option = {
+		name = "setup_event.110.opta"
+		trigger = {
+			NOT = { tag = KNP }
+			exists = KNP
+			KNP = { ai = yes }
+		}
+		custom_tooltip = setup_event.110.opta.tt
+		hidden_effect = {
+			# Carry the chosen settings over to Naples
+			KNP = {
+				remove_country_modifier = very_easy_difficulty
+				remove_country_modifier = easy_difficulty
+				remove_country_modifier = normal_difficulty
+				remove_country_modifier = hard_difficulty
+				remove_country_modifier = expert_difficulty
+				if = {
+					limit = { ROOT = { has_country_modifier = very_easy_difficulty } }
+					add_country_modifier = { name = very_easy_difficulty duration = -1 hidden = yes }
+				}
+				else_if = {
+					limit = { ROOT = { has_country_modifier = easy_difficulty } }
+					add_country_modifier = { name = easy_difficulty duration = -1 hidden = yes }
+				}
+				else_if = {
+					limit = { ROOT = { has_country_modifier = hard_difficulty } }
+					add_country_modifier = { name = hard_difficulty duration = -1 hidden = yes }
+				}
+				else_if = {
+					limit = { ROOT = { has_country_modifier = expert_difficulty } }
+					add_country_modifier = { name = expert_difficulty duration = -1 hidden = yes }
+				}
+				else = {
+					add_country_modifier = { name = normal_difficulty duration = -1 hidden = yes }
+				}
+				if = {
+					limit = { ROOT = { has_country_flag = locked_settings } }
+					set_country_flag = locked_settings
+				}
+			}
+			# The old country becomes AI: drop the player-only settings
+			remove_country_modifier = very_easy_difficulty
+			remove_country_modifier = easy_difficulty
+			remove_country_modifier = normal_difficulty
+			remove_country_modifier = hard_difficulty
+			remove_country_modifier = expert_difficulty
+			clr_country_flag = locked_settings
+			clr_country_flag = Automatic_Maint
+			# reset to the AI start value
+			set_key = { lhs = Tax_CostAdmInp value = 0.2 }
+			set_key = { lhs = Tax_CostDipInp value = 0.2 }
+			set_key = { lhs = Tax_CostMilInp value = 0.2 }
+		}
+		switch_tag = KNP
+		hidden_effect = {
+			KNP = {
+				# switch_tag only takes effect after this option, so wait a day before the player-only init
+				country_event = { id = setup_event.111 days = 1 }
+				country_event = { id = setup_event.102 }
+			}
+		}
+	}
+	option = {
+		name = "PTM_BACK"
+		highlight = yes
+		country_event = { id = setup_event.102 days = 0 }
+	}
+}
+
+# Player-only initialisation for a country the player switched to at game start (setup_event.110).
+country_event = {
+	id = setup_event.111
+	title = no_localisation
+	desc = no_localisation
+	picture = MEIOU_AND_TAXES_eventPicture
+
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		hidden_effect = {
+			set_country_flag = Automatic_Maint
+			set_key = { lhs = Tax_CostAdmInp value = 20 }
+			set_key = { lhs = Tax_CostDipInp value = 25 }
+			set_key = { lhs = Tax_CostMilInp value = 30 }
+			Nat_Main = yes
+			Nat_SumStats = yes
+			set_country_flag = UI_SelectScopeChange_1
+			set_country_flag = PieChart_View_ResourceShare
+			country_event = { id = POP_Census.934 }
+		}
+	}
+
+	option = {
+		name = no_localisation
+	}
+}
+
+country_event = {
+	id = setup_event.103
+	title = "setup_event.103.name"
+	desc = "setup_event.103.desc"
+	picture = MEIOU_AND_TAXES_eventPicture
+	
+	is_triggered_only = yes
+	
+	trigger = {
+		ai = no
+	}
+	
+	option = {
+		name = "PTM_BACK"
+		highlight = yes
+		country_event = { id = setup_event.102 days = 0 }
+	}
+}
+
+country_event = {
+	id = setup_event.104
+	title = "EVT_AI"
+	desc = "EVT_AI"
+	picture = MEIOU_AND_TAXES_eventPicture
+	
+	is_triggered_only = yes
+	hidden = yes
+	
+	trigger = {
+		ai = no
+	}
+	
+	option = {
+		name = "EVT_AI"
+		country_event = { id = setup_event.108 days = 0 }
+	}
+}
+
+country_event = {
+	id = setup_event.108
+	title = "setup_event.108.name"
+	desc = "setup_event.108.desc"
+	picture = MEIOU_AND_TAXES_eventPicture
+	
+	is_triggered_only = yes
+	
+	trigger = {
+		ai = no
+	}
+
+	option = {
+		name = "PTM_BACK"
+		highlight = yes
+		country_event = { id = setup_event.102 days = 0 }
+	}
+	option = {
 		name = "setup_event.102.optc"
 		trigger = {
-			NOT = { has_country_flag = unlocked_settings }
+			has_country_flag = locked_settings
 		}
 		hidden_effect = {
-			set_country_flag = unlocked_settings
+			clr_country_flag = locked_settings
 			country_event = { id = setup_event.104 }
 		}
 	}
 	option = {
 		name = "setup_event.102.optd"
 		trigger = {
-			has_country_flag = unlocked_settings
+			NOT = { has_country_flag = locked_settings }
 		}
 		hidden_effect = {
-			clr_country_flag = unlocked_settings
+			set_country_flag = locked_settings
 			country_event = { id = setup_event.104 }
 		}
 	}
@@ -2254,44 +2428,6 @@ country_event = {
 }
 
 country_event = {
-	id = setup_event.103
-	title = "setup_event.103.name"
-	desc = "setup_event.103.desc"
-	picture = MEIOU_AND_TAXES_eventPicture
-	
-	is_triggered_only = yes
-	
-	trigger = {
-		ai = no
-	}
-	
-	option = {
-		name = "PTM_BACK"
-		highlight = yes
-		country_event = { id = setup_event.102 days = 0 }
-	}
-}
-
-country_event = {
-	id = setup_event.104
-	title = "EVT_AI"
-	desc = "EVT_AI"
-	picture = MEIOU_AND_TAXES_eventPicture
-	
-	is_triggered_only = yes
-	hidden = yes
-	
-	trigger = {
-		ai = no
-	}
-	
-	option = {
-		name = "EVT_AI"
-		country_event = { id = setup_event.102 days = 0 }
-	}
-}
-
-country_event = {
 	id = setup_event.105
 	title = "setup_event.102.name"
 	desc = "setup_event.105.desc"
@@ -2306,22 +2442,47 @@ country_event = {
 		country_event = { id = setup_event.107 days = 1 }
 	}
 	option = {
+		name = "setup_event.102.optv"
+		hidden_effect = {
+			country_event = { id = setup_event.109 }
+		}
+	}
+}
+
+country_event = {
+	id = setup_event.109
+	title = "setup_event.108.name"
+	desc = "setup_event.109.desc"
+	picture = MEIOU_AND_TAXES_eventPicture
+	
+	is_triggered_only = yes
+	
+	trigger = {
+		ai = no
+	}
+
+	option = {
+		name = "PTM_BACK"
+		highlight = yes
+		country_event = { id = setup_event.105 days = 0 }
+	}
+	option = {
 		name = "setup_event.102.optc"
 		trigger = {
-			NOT = { has_country_flag = unlocked_settings }
+			has_country_flag = locked_settings
 		}
 		hidden_effect = {
-			set_country_flag = unlocked_settings
+			clr_country_flag = locked_settings
 			country_event = { id = setup_event.106 }
 		}
 	}
 	option = {
 		name = "setup_event.102.optd"
 		trigger = {
-			has_country_flag = unlocked_settings
+			NOT = { has_country_flag = locked_settings }
 		}
 		hidden_effect = {
-			clr_country_flag = unlocked_settings
+			set_country_flag = locked_settings
 			country_event = { id = setup_event.106 }
 		}
 	}
@@ -2467,6 +2628,65 @@ country_event = {
 			country_event = { id = setup_event.106 }
 		}
 	}
+	option = {
+		name = "setup_event.102.optr"
+		trigger = {
+			NOT = { has_global_flag = country_color_follows_overlord }
+		}
+		custom_tooltip = setup_event.102.optrd
+		hidden_effect = {
+			set_global_flag = country_color_follows_overlord
+			every_country = {
+				limit = {
+					subject_with_overlord_color_trigger = yes
+				}
+				change_country_color = { country = overlord }
+				set_country_flag = has_overriden_color_flag
+			}
+			country_event = { id = setup_event.106 }
+		}
+	}
+	option = {
+		name = "setup_event.102.opts"
+		trigger = {
+			has_global_flag = country_color_follows_overlord
+		}
+		custom_tooltip = setup_event.102.optsd
+		hidden_effect = {
+			clr_global_flag = country_color_follows_overlord
+			every_country = {
+				limit = {
+					has_country_flag = has_overriden_color_flag
+				}
+				restore_country_color = yes
+				clr_country_flag = has_overriden_color_flag
+			}	
+			country_event = { id = setup_event.106 }
+		}
+	}
+	option = {
+		name = "setup_event.102.optt"
+		trigger = {
+			NOT = {has_global_flag = LogGraphing}
+		}
+		custom_tooltip = setup_event.102.opttd
+		hidden_effect = {
+			set_global_flag = LogGraphing
+			country_event = { id = setup_event.106 }
+		}
+	}
+	option = {
+		name = "setup_event.102.optu"
+		trigger = {
+			has_global_flag = LogGraphing
+		}
+		custom_tooltip = setup_event.102.optud
+		hidden_effect = {
+			clr_global_flag = LogGraphing
+			country_event = { id = setup_event.106 }
+		}
+		
+	}
 #	option = {
 #		name = "setup_event.102.optm"
 #		trigger = {
@@ -2504,7 +2724,7 @@ country_event = {
 	
 	option = {
 		name = "EVT_AI"
-		country_event = { id = setup_event.105 days = 0 }
+		country_event = { id = setup_event.109 days = 0 }
 	}
 }
 

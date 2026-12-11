@@ -15,6 +15,87 @@ Infra_SetBuildingMax = { # Sets provincial district max limits based on calculat
 	multiply_key = { lhs = Building_FisheryMax which = Modi_FisheryMax }
 }
 
+# Deforestation (colonial): converts forest into arable land in colonised American provinces once farmland is nearly full.
+# Cleared per year: Land_Forest x min(Land_CropOutput, 4.5) / 150 / (1 + Land_Rugged / 10); at least 1 on small islands.
+#   (2% at crop output 3 on flat land. Land_CropOutput already holds soil, water, growing period and heat.)
+# I know isnt super accurate proxy for sugar islands like carribean, but best we get here right now
+# Farmland gained = cleared x 0.5 x forest share (remaining forest is the poorer land).
+Infra_Deforest = {
+	if = {
+		limit = {
+			check_key = { lhs = Building_AgricultureFill value = 0.9 }
+			OR = {
+				continent = north_america
+				continent = south_america
+			}
+			check_key = { lhs = Land_Forest value = 0.001 }
+			check_key = { lhs = Land_CropOutput value = 2.0 }
+			owner = {
+				NOT = {
+					technology_group = north_american
+					technology_group = mesoamerican
+					technology_group = south_american
+					technology_group = andean
+					technology_group = high_american
+				}
+			}
+		}
+		# Tmp_1 = forest available above the floor: small islands (TN_Island with forest below 50) can be cleared completely
+		set_key = { lhs = Tmp_1 which = Land_Forest }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_province_flag = TN_Island }
+					check_key = { lhs = Land_Forest value = 50 }
+				}
+			}
+			subtract_key = { lhs = Tmp_1 value = 50 }
+		}
+		if = {
+			limit = { check_key = { lhs = Tmp_1 value = 0.001 } }
+			# Tmp_0 = forest cleared this year
+			set_key = { lhs = Tmp_2 which = Land_CropOutput }
+			if = {
+				limit = { check_key = { lhs = Tmp_2 value = 4.5 } }
+				set_key = { lhs = Tmp_2 value = 4.5 }
+			}
+			set_key = { lhs = Tmp_0 which = Land_Forest }
+			multiply_key = { lhs = Tmp_0 which = Tmp_2 }
+			divide_key = { lhs = Tmp_0 value = 150 }
+			set_key = { lhs = Tmp_2 which = Land_Rugged }
+			divide_key = { lhs = Tmp_2 value = 10 }
+			change_key = { lhs = Tmp_2 value = 1 }
+			divide_key = { lhs = Tmp_0 which = Tmp_2 }
+			if = { # small islands clear at least 1 per year (forest below 50 only gets here on a TN_Island)
+				limit = {
+					NOT = { check_key = { lhs = Land_Forest value = 50 } }
+					NOT = { check_key = { lhs = Tmp_0 value = 1 } }
+				}
+				set_key = { lhs = Tmp_0 value = 1 }
+			}
+			if = {
+				limit = { check_key = { lhs = Tmp_0 which = Tmp_1 } }
+				set_key = { lhs = Tmp_0 which = Tmp_1 }
+			}
+
+			# Farmland gained = cleared x Land_Forest / (Land_Forest + Land_Size) x 0.5
+			set_key = { lhs = Tmp_1 which = Land_Forest }
+			change_key = { lhs = Tmp_1 which = Land_Size }
+			set_key = { lhs = Tmp_2 which = Tmp_0 }
+			multiply_key = { lhs = Tmp_2 which = Land_Forest }
+			divide_key = { lhs = Tmp_2 which = Tmp_1 }
+			multiply_key = { lhs = Tmp_2 value = 0.5 }
+
+			# Apply
+			subtract_key = { lhs = Land_Forest which = Tmp_0 }
+			change_key = { lhs = Land_Size which = Tmp_2 }
+		}
+		set_key = { lhs = Tmp_0 value = 0 }
+		set_key = { lhs = Tmp_1 value = 0 }
+		set_key = { lhs = Tmp_2 value = 0 }
+	}
+}
+
 Infra_AddExtractionSizeForCoal = {
 	if = {
 		limit = {
@@ -62,6 +143,28 @@ Infra_AddPrp = {
 				NOT = { check_key = { lhs = Building_$Type$ value = $Amount$ } }
 			}
 			change_key = { lhs = Building_$Type$ value = $Amount$ }
+		}
+		change_key = { lhs = Building_$Type$Share$Broker1$ value = 0.75 }
+		change_key = { lhs = Building_$Type$Share$Broker2$ value = 0.25 }
+		[[Cap]
+		if = {
+			limit = {
+				always = $Cap$
+				check_key = { lhs = Building_$Type$ which = Building_$Type$Max }
+			}
+			set_key = { lhs = Building_$Type$ which = Building_$Type$Max }
+		}
+		]
+	}
+}
+
+Infra_AddPrpVar = {
+	hidden_effect = {
+		if = {
+			limit = {
+				NOT = { check_key = { lhs = Building_$Type$ which = $Amount$ } }
+			}
+			change_key = { lhs = Building_$Type$ which = $Amount$ }
 		}
 		change_key = { lhs = Building_$Type$Share$Broker1$ value = 0.75 }
 		change_key = { lhs = Building_$Type$Share$Broker2$ value = 0.25 }
@@ -271,6 +374,7 @@ Infra_CheckProject = {
                 set_key = { lhs = Infra_CostUL value = 0 }
             }
             else = {
+				Infra_RunScript = { id = Infra_S$slot$ script = Infra_ParallelClear }
 				clr_province_flag = Infra_S$slot$
                 set_key = { lhs = Infra_S$slot$ value = 0 }
                 set_key = { lhs = Infra_S$slot$Size value = 0 }
@@ -364,6 +468,12 @@ Infra_InConstAdd = {
 Infra_InConstSubtractOne = {
     subtract_key = { lhs = Infra_InConst$infra$ value = 1 }
 }
+Infra_ParallelAdd = {
+	change_key = { lhs = Infra_ParallelConst$infra$ value = 1 }
+}
+Infra_ParallelClear = {
+	subtract_key = { lhs = Infra_ParallelConst$infra$ value = 1 }
+}
 
 Infra_StartProjectHelper = {
     set_province_flag = Infra_S$slot$
@@ -375,6 +485,7 @@ Infra_StartProjectHelper = {
 
     Infra_RunScript = { id = Infra_S$slot$ script = Infra_GetCostBuild }
     Infra_RunScript = { id = Infra_S$slot$ script = Infra_InConstAdd paramInfra = size inpInfra = $size$ }
+    Infra_RunScript = { id = Infra_S$slot$ script = Infra_ParallelAdd }
 
     set_key = { lhs = Infra_S$slot$6 which = Infra_Cost6 }
 	set_key = { lhs = Infra_S$slot$10 which = Infra_Cost10 }
@@ -1195,22 +1306,28 @@ Infra_UpdatePerc = {
 
 Infra_SumSpend = { # how much it spent on the products for maintenance
 	set_key = { lhs = Building_$type$Spend value = 0 }
-	
-	set_key = { lhs = Tmp_0 which = Building_$type$1 }
-    multiply_key = { lhs = Tmp_0 which = TN_SectorSpend1 }
-    change_key = { lhs = Building_$type$Spend which = Tmp_0 }
-	
-    set_key = { lhs = Tmp_0 which = Building_$type$6 }
-    multiply_key = { lhs = Tmp_0 which = TN_SectorSpend6 }
-    change_key = { lhs = Building_$type$Spend which = Tmp_0 }
-	
-	set_key = { lhs = Tmp_0 which = Building_$type$10 }
-    multiply_key = { lhs = Tmp_0 which = TN_SectorSpend10 }
-    change_key = { lhs = Building_$type$Spend which = Tmp_0 }
-	
-	set_key = { lhs = Tmp_0 which = Building_$type$24 }
-    multiply_key = { lhs = Tmp_0 which = TN_SectorSpend24 }
-    change_key = { lhs = Building_$type$Spend which = Tmp_0 }
+
+	# Empty properties spend nothing (also skips properties Infra_ClearEmptyPropertyType just cleared)
+	if = {
+		limit = {
+			check_key = { lhs = Building_$type$ value = 0.01 }
+		}
+		set_key = { lhs = Tmp_0 which = Building_$type$1 }
+		multiply_key = { lhs = Tmp_0 which = TN_SectorSpend1 }
+		change_key = { lhs = Building_$type$Spend which = Tmp_0 }
+
+		set_key = { lhs = Tmp_0 which = Building_$type$6 }
+		multiply_key = { lhs = Tmp_0 which = TN_SectorSpend6 }
+		change_key = { lhs = Building_$type$Spend which = Tmp_0 }
+
+		set_key = { lhs = Tmp_0 which = Building_$type$10 }
+		multiply_key = { lhs = Tmp_0 which = TN_SectorSpend10 }
+		change_key = { lhs = Building_$type$Spend which = Tmp_0 }
+
+		set_key = { lhs = Tmp_0 which = Building_$type$24 }
+		multiply_key = { lhs = Tmp_0 which = TN_SectorSpend24 }
+		change_key = { lhs = Building_$type$Spend which = Tmp_0 }
+	}
 }
 
 Infra_DoSpendHelper = { # calc how much each estate has to spend on maintining. $rate$ differentitates how much money is the state putting into specific types of properties
@@ -1309,35 +1426,35 @@ Infra_DoSpendHelper = { # calc how much each estate has to spend on maintining. 
 Infra_ShareOfferAgriculture = {
 	if = {
 		limit = {
-			owner = { Rights_NOGov1Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=1 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.25 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.5 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov2Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.3 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.45 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov3Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.35 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.4 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov4Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=4 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.4 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.35 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov5Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=5 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.45 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.3 }
@@ -1351,13 +1468,13 @@ Infra_ShareOfferAgriculture = {
 	Infra_DoSpendHelper = { type = Agriculture class = BG return = Tmp_5 share = 0.20 InvNomad=yes }
 	if = {
 		limit = {
-			owner = { Rights_CLHie1Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=1 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = CL return = Tmp_6 share = 0.2 InvNomad=yes }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_CLHie2Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = CL return = Tmp_6 share = 0.15 InvNomad=yes }
 	}
@@ -1373,13 +1490,13 @@ Infra_ShareOfferForestry = {
 	Infra_DoSpendHelper = { type = Forestry class = BG return = Tmp_5 share = 0.20 }
 	if = {
 		limit = {
-			owner = { Rights_CLHie3Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Forestry class = CL return = Tmp_6 share = 0.1 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_CLHie2Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Forestry class = CL return = Tmp_6 share = 0.15 }
 	}
@@ -1403,13 +1520,13 @@ Infra_ShareOfferExtraction = {
 	Infra_DoSpendHelper = { type = Extraction class = BG return = Tmp_5 share = 0.20 }
 	if = {
 		limit = {
-			owner = { Rights_CLHie3Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Extraction class = CL return = Tmp_6 share = 0.1 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_CLHie2Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Extraction class = CL return = Tmp_6 share = 0.15 }
 	}
@@ -1435,37 +1552,37 @@ Infra_ShareOfferIndustrial = {
 	else = {
 		set_key = { lhs = Tmp_1 value = 0 }
 	}
-	Infra_DoSpendHelper = { type = Industrial class = RE return = Tmp_2 share = 0.60 Tribal=yes }
+	Infra_DoSpendHelper = { type = Industrial class = RE return = Tmp_2 share = 0.65 Tribal=yes }
 	set_key = { lhs = Tmp_3 value = 0 }
 	if = {
 		limit = {
-			owner = { Rights_NOGov1Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=1 } }
 		}
 		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.275 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov2Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.225 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov3Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.2 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov4Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=4 } }
 		}
-		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.25 }
+		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.2 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOGov5Has = yes }
+			owner = { Rights_Has = { Right=NOGov Lvl=5 } }
 		}
-		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.2 }
+		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.15 }
 	}
 	else = {
 		Infra_DoSpendHelper = { type = Industrial class = NO return = Tmp_4 share = 0.10 }
@@ -1473,13 +1590,13 @@ Infra_ShareOfferIndustrial = {
 	Infra_DoSpendHelper = { type = Industrial class = BG return = Tmp_5 share = 0.40 }
 	if = {
 		limit = {
-			owner = { Rights_CLHie3Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Industrial class = CL return = Tmp_6 share = 0.07 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_CLHie2Has = yes }
+			owner = { Rights_Has = { Right=CLHie Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Industrial class = CL return = Tmp_6 share = 0.1 }
 	}
@@ -1493,7 +1610,7 @@ Infra_ShareOfferCommercial = {
 	set_key = { lhs = Tmp_3 value = 0 }
 	if = {
 		limit = {
-			owner = { Rights_BGCom6HasGreater = yes }
+			owner = { Rights_HasGreater = { Right=BGCom Lvl=6 } }
 		}
 		Infra_DoSpendHelper = { type = Commercial class = NO return = Tmp_4 share = 0.02 }
 	}
@@ -1511,9 +1628,9 @@ Infra_ShareOfferAcademic = {
 		limit = {
 			has_province_flag = Industry_30Present
 		}
-		Infra_DoSpendHelper = { type = Academic class = RE return = Tmp_2 share = 0.5 }
+		Infra_DoSpendHelper = { type = Academic class = RE return = Tmp_2 share = 0.6 }
 		Infra_DoSpendHelper = { type = Academic class = BG return = Tmp_5 share = 0.2 }
-		Infra_DoSpendHelper = { type = Academic class = CL return = Tmp_6 share = 0.4 }
+		Infra_DoSpendHelper = { type = Academic class = CL return = Tmp_6 share = 0.2 }
 	}
 	else = {
 		set_key = { lhs = Tmp_2 value = 0 }
@@ -2472,31 +2589,31 @@ Infra_DoIncomeInfra = {
 					always = $charter_RE$
 				}
 				if = {
-					limit = { owner = { Rights_BGGov1Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=1 } } }
 					change_key = { lhs = Tmp_0 value = 15 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov2Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=2 } } }
 					change_key = { lhs = Tmp_0 value = 12.5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov3Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=3 } } }
 					change_key = { lhs = Tmp_0 value = 10 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov4Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=4 } } }
 					change_key = { lhs = Tmp_0 value = -5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov5Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=5 } } }
 					change_key = { lhs = Tmp_0 value = -10 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov6Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=6 } } }
 					change_key = { lhs = Tmp_0 value = -15 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov7Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=7 } } }
 					change_key = { lhs = Tmp_0 value = -20 }
 				}
 			}
@@ -2507,31 +2624,31 @@ Infra_DoIncomeInfra = {
 					always = $charter_BG$
 				}
 				if = {
-					limit = { owner = { Rights_BGGov1Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=1 } } }
 					change_key = { lhs = Tmp_0 value = -5.0 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov2Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=2 } } }
 					change_key = { lhs = Tmp_0 value = -5.0 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov3Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=3 } } }
 					change_key = { lhs = Tmp_0 value = -5.0 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov4Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=4 } } }
 					change_key = { lhs = Tmp_0 value = -2.5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov5Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=5 } } }
 					change_key = { lhs = Tmp_0 value = 5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov6Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=6 } } }
 					change_key = { lhs = Tmp_0 value = 7.5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_BGGov7Has = yes } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=7 } } }
 					change_key = { lhs = Tmp_0 value = 10 }
 				}
 		}
@@ -2596,7 +2713,7 @@ Infra_GetAppealInfra = {
     if = {
         limit = {
             OR = {
-                check_key = { lhs = Infra_$type$Decay value = 0.1 }
+                check_key = { lhs = Infra_$type$Decay value = 0.3 }
                 check_key = { lhs = Infra_$type$ value = 7 }
             }
         }
@@ -2622,7 +2739,9 @@ Infra_GetAppealInfra = {
 					limit = {
 						check_key = { lhs = Tmp_8 value = 0.001 }
 					}
-					divide_key = { lhs = Tmp_8 which = RE_Total }
+					set_key = { lhs = Tmp_9 which = RE_Total }
+					divide_key = { lhs = Tmp_9 which = Tmp_8 }
+					set_key = { lhs = Tmp_8 which = Tmp_9 }
 				}
 				else = {
 					set_key = { lhs = Tmp_8 value = 0 }

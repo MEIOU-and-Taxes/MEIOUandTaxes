@@ -6,6 +6,7 @@ AI_StateBuilding_CE = {
 	# Initialization
 
 	ce_cleanup = yes
+	ce_pick_begin = yes # setup of the dispatch selection (ce_set_runner_dispatching_province_land)
 
 	set_key = { lhs = tv_owned_provinces_in_state_in_progress value = 0 }
 	set_key = { lhs = tv_port value = 0 }
@@ -84,7 +85,9 @@ AI_StateBuilding_CE = {
 		set_key = { lhs = Tmp_7 value = 0 }
 
 		set_province_flag = CE_Cand
+		ce_pick_mark = yes
 	}
+	ce_pick_ready = yes
 
 	# Set runner_dispatching_province
 	capital_scope = {
@@ -146,7 +149,6 @@ AI_StateBuilding_CE = {
 			limit = { check_key = { lhs = tv_owned_provinces_in_state_in_progress value = 1 } } # while there are still provinces left to do the calculation
 
 			ce_set_runner_dispatching_province_land = { # send land runners
-				scope = every_province
 				max = 1440
 			}
 
@@ -420,59 +422,78 @@ AI_StateBuilding_CE = {
 	
     ######
     ## This sets the budget
-	set_key = { lhs = Tmp_1 which = $budget$ } # set Tmp_1 = Budget
-	multiply_key = { lhs = Tmp_1 $type$ = $percentage$ } # modify budget with % allocated to CE buildings
-	set_key = { lhs = Public_Tmp2 which = Tmp_1 } # set Tmp_1 = Budget
+	set_key = { lhs = Public_Tmp2 which = $budget$ } # set Public_Tmp2 = Budget
 
 	# Do something for capitols
 	capital_scope = {
 		if = {
 			limit = {
-				owner = {
-					total_development = 250
-					OR = { 
-						# try to built capitol when autonomy is high or bureacracy is already huge
-						AND = {
-							check_key = { lhs = Prov_BUPow value = 50 }
+				OR = {
+					owner = {
+						total_development = 150
+						OR = { 
+							# try to built capitol when autonomy is high or bureacracy is already decent
 							OR = {
-								has_country_flag = AI_Interaction_average_home_autonomy_HighInterest
-								has_country_flag = AI_Interaction_average_home_autonomy_MedInterest
+								check_key = { lhs = Prov_BUPow value = 15 }
+								OR = {
+									has_country_flag = AI_Interaction_average_home_autonomy_HighInterest
+									has_country_flag = AI_Interaction_average_home_autonomy_MedInterest
+								}
+							}
+							# Follow through with BUExams
+							AND = { 
+								check_key = { lhs = Prov_BUPow value = 20 }
+								has_country_flag = AI_Reform_BUExams
+								capital_scope = { NOT = { check_key = { lhs = Infra_Capitol value = 3 } } }
+							}
+							AND = { # push for BUExam2
+								check_key = { lhs = Prov_BUPow value = 50 }
+								Privilege_Has = { Privilege=BUExams Lvl=1 }
+								capital_scope = { NOT = { check_key = { lhs = Infra_Capitol value = 3 } } }
 							}
 						}
-						AND = {
-							capital_scope = { NOT = { check_key = { lhs = Infra_Capitol value = 1 } } }
-							total_development = 750
-						}
-						AND = {
-							capital_scope = { NOT = { check_key = { lhs = Infra_Capitol value = 1 } } }
-							check_key = { lhs = Prov_BUPow value = 80 }
-						}
-						# try to built capitol lvl up to level 3, to get BUExam2 reform
-						AND = { 
-							check_key = { lhs = Prov_BUPow value = 50 }
-							Privilege_Has = { Privilege=BUExams Lvl=1 }
-							has_country_flag = AI_Reform_BUExams
+					}
+					AND = { # alternative condition for generally rich 
+						development = 40
+						owner = { 
+							total_development = 200
+							monthly_income = 30
 						}
 					}
+					AND = { # large realm but no capitol
+						NOT = { check_key = { lhs = Infra_Capitol value = 3 } } 
+						owner = { total_development = 350 }
+					}					
 				}
-				check_key = { lhs = RE_Total value = 60 } #only try to built capitol when the city is large enough to maintain it
 				Infra_CanCapitol = yes
-				NOT = { check_key = { lhs = Infra_Capitol value = 3 } } # never make the AI build past lvl 3
+				OR = {
+					AND = {
+						check_key = { lhs = RE_Total value = 200 } #only try to built capitol beyond 3 if really large city
+						NOT = { check_key = { lhs = Infra_Capitol value = 5 } }
+					}
+					AND = {
+						check_key = { lhs = RE_Total value = 35 } #only try to built capitol when the city is large enough to maintain it
+						NOT = { check_key = { lhs = RE_Total value = 200 } }
+						NOT = { check_key = { lhs = Infra_Capitol value = 3 } }
+					}
+				}
 			}
 
-			set_key = { lhs = Public_Tmp1 which = Infra_CapitolGoal } # get capitol unit goal
-			subtract_key = { lhs = Public_Tmp1 which = Infra_CapitolSize } # subtract current units
-			subtract_key = { lhs = Public_Tmp1 which = Infra_InConstCapitol } # subtract units in construction
+			set_key = { lhs = Public_Tmp4 which = Infra_CapitolGoal } # get capitol unit goal
+			subtract_key = { lhs = Public_Tmp4 which = Infra_CapitolSize } # subtract current units
+			subtract_key = { lhs = Public_Tmp4 which = Infra_InConstCapitol } # subtract units in construction
 
-			set_key = { lhs = Public_Tmp3 which = Public_Tmp1 }
+			set_key = { lhs = Public_Tmp3 which = Public_Tmp4 }
 			multiply_key = { lhs = Public_Tmp3 which = Infra_CapitolSizeCost1 } # multiply amount of units with cost
 			
 			# Get Fraction of the budget potentially assigned for building capitols
 			set_key = { lhs = Public_Tmp2 which = ROOT }
-			multiply_key = { lhs = Public_Tmp2 value = 0.15 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CAPITOL~value`
+			multiply_key = { lhs = Public_Tmp2 value = 0.45 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CAPITOL~value`
+
+			log = "SYS-AI_StateBuilding:[GetYear]:[Root.GetName]:Treasury Fraction for Capitol is [GV_Public_Tmp2], while costs are [GV_Public_Tmp3]"
 
 			if = {
-				limit = { check_key = { lhs = Public_Tmp1 value = 1 } } #at least 1 unit to build
+				limit = { check_key = { lhs = Public_Tmp4 value = 1 } } #at least 1 unit to build
 			
 				if = {
 					limit = { check_key = { lhs = Public_Tmp2 which = Public_Tmp3 } } # defined fraction of the budget enough to build capitol ?
@@ -480,7 +501,6 @@ AI_StateBuilding_CE = {
 					ROOT = { # remove money from budgets
 						set_key = { lhs = Public_Tmp3 which = PREV }
 						subtract_key = { lhs = Public_Tmp2 which = Public_Tmp3 }
-						subtract_key = { lhs = Tmp_1 which = Public_Tmp3 }
 						POP_RemoveDucat = { type = which inp = Public_Tmp3 } # take money out of actual treasury
 					}
 
@@ -488,11 +508,11 @@ AI_StateBuilding_CE = {
 
 					set_key = { lhs = Construct_Parallel value = 4 } # build with parallelism = 4
 
-					Infra_StartProject = { id = 12 height = Public_Tmp1 width = Construct_Parallel } # build capitol (id=12)
+					Infra_StartProject = { id = 12 height = Public_Tmp4 width = Construct_Parallel } # build capitol (id=12)
 				}
 				else = { # try to built only 2 units at a time
 					set_key = { lhs = Public_Tmp3 value = 2 }
-					set_key = { lhs = Public_Tmp1 which = Public_Tmp3 }
+					set_key = { lhs = Public_Tmp4 which = Public_Tmp3 }
 					multiply_key = { lhs = Public_Tmp3 which = Infra_CapitolSizeCost1 } # multiply amount of units with cost
 
 					if = {
@@ -501,7 +521,6 @@ AI_StateBuilding_CE = {
 						ROOT = { # remove money from budgets
 							set_key = { lhs = Public_Tmp3 which = PREV }
 							subtract_key = { lhs = Public_Tmp2 which = Public_Tmp3 }
-							subtract_key = { lhs = Tmp_1 which = Public_Tmp3 }
 							POP_RemoveDucat = { type = which inp = Public_Tmp3 } # take money out of actual treasury
 						}
 
@@ -509,7 +528,7 @@ AI_StateBuilding_CE = {
 
 						set_key = { lhs = Construct_Parallel value = 2 } # build with parallelism = 2
 
-						Infra_StartProject = { id = 12 height = Public_Tmp1 width = Construct_Parallel } # build capitol (id=12)
+						Infra_StartProject = { id = 12 height = Public_Tmp4 width = Construct_Parallel } # build capitol (id=12)
 					}
 				}
 			}
@@ -519,7 +538,9 @@ AI_StateBuilding_CE = {
 	# Actually try to build stuff
 	while = {
 		limit = {
-			check_key = { lhs = Public_Tmp2 value = 0.001 } # while tag has money left
+			check_key = { lhs = Public_Tmp2 value = 100 } # while tag has money left and budget > 100 ducats
+			
+			NOT = { has_country_flag = AI_StateBuilding_CE_no_additional_investments_possible }
 		}
 		save_event_target_as = Prov # save tag as event target
 		
@@ -538,10 +559,12 @@ AI_StateBuilding_CE = {
 		event_target:Prov = { # current highest relevance province
 			if = {
 				limit = { is_key_equal = { lhs = Tmp_0 value = -1 } } # if relevance is not set break loop (--> province with relevance left)
-
-				PREV = { set_key = { lhs = Public_Tmp2 value = 0 } } # set available money to 0 (PREV = Tag)
+				# Warning: If key is equal to -1, we are country scope not province scope! Regardless, we scope to PREV to be sure to be in country.
+				log = "SYS-AI_StateBuilding:[GetYear]:[Root.GetName]:[This.GetName]:No provinces left to iterate, Budget left is: [Root.GV_Public_Tmp2]"
+				PREV = { set_country_flag = AI_StateBuilding_CE_no_additional_investments_possible } # (PREV = Tag)
 			}
 			else = {
+				log = "SYS-AI_StateBuilding:[GetYear]:[Root.GetName]:[This.GetName]:Iterating provinces, Budget left is: [Root.GV_Public_Tmp2]"
 				if = {
 					limit = { is_key_equal = { lhs = Tmp_0 which = Tmp_1 } } # PATHING CASE: highest relevance = pathing relevance
 					PREV = { # PREV = Tag
@@ -550,7 +573,6 @@ AI_StateBuilding_CE = {
 						if = {
 							limit = { check_key = { lhs = Public_Tmp2 which = Tmp_7 }	} # if available money > cost
 
-							subtract_key = { lhs = Tmp_1 which = Tmp_7 } # subtract cost from backgrouns budget
 							subtract_key = { lhs = Public_Tmp2 which = Tmp_7 } # subtract cost from available money
 							POP_RemoveDucat = { type = which inp = Tmp_7 } # take money out of actual treasury
 							
@@ -567,7 +589,10 @@ AI_StateBuilding_CE = {
 							}
 						}
 						else = {
-							set_key = { lhs = Public_Tmp2 value = 0 } # set pathing relevance to 0, if cost is higher then available money (unaffordable project)
+							PREV = { # unaffordable project -> drop pathing relevance in this province, keep budget for others
+								set_key = { lhs = Tmp_1 value = 0 }
+								set_key = { lhs = Tmp_0 which = Tmp_2 }
+							}
 						}
 					}
 				}
@@ -579,7 +604,6 @@ AI_StateBuilding_CE = {
 							limit = {
 								check_key = { lhs = Public_Tmp2 which = Tmp_9 } # if available money > cost
 							}
-							subtract_key = { lhs = Tmp_1 which = Tmp_9 } # subtract cost from backgrouns budget
 							subtract_key = { lhs = Public_Tmp2 which = Tmp_9 } # subtract cost from available money
 							POP_RemoveDucat = { type = which inp = Tmp_9 } # take money out of actual treasury
 							
@@ -596,12 +620,23 @@ AI_StateBuilding_CE = {
 							}
 						}
 						else = {
-							set_key = { lhs = Public_Tmp2 value = 0 } # set harbourage relevance to 0, if cost is higher then available money (unaffordable project)
+							PREV = { # unaffordable project -> drop harbourage relevance in this province, keep budget for others
+								set_key = { lhs = Tmp_2 value = 0 }
+								set_key = { lhs = Tmp_0 which = Tmp_1 }
+							}
 						}
 					}
 				}
 			}
 		}
+	}
+
+	if = {
+		limit = {
+			has_country_flag = AI_StateBuilding_CE_no_additional_investments_possible
+		}
+		log = "SYS-AI_StateBuilding:[GetYear]:[Root.GetName]:CLEAR FLAG AI_StateBuilding_CE_no_additional_investments_possible"
+		clr_country_flag = AI_StateBuilding_CE_no_additional_investments_possible 
 	}
 
 	# Clear all temporary variables
@@ -668,7 +703,6 @@ AI_StateBuilding_Amenities = {
 	#############################
     # Get budget:
     set_key = { lhs = Tmp_1 which = $budget$ }
-    multiply_key = { lhs = Tmp_1 $type$ = $percentage$ }
 
 	if = {
 		limit = {
@@ -697,7 +731,6 @@ AI_StateBuilding_Amenities_BiggestCities = {
 	#########################################################
     # Get budget:
     set_key = { lhs = Tmp_1 which = $budget$ }
-    multiply_key = { lhs = Tmp_1 $type$ = $percentage$ }
 
 	if = {
 		limit = {
@@ -863,6 +896,127 @@ AI_StateBuilding_TryAmenities = {
 	}
 }
 
+AI_StateBuilding_Garrison = {
+	############################
+	### Building of Garrison ###
+	############################
+	# Get budget:
+	set_key = { lhs = Tmp_1 which = $budget$ }
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_1 value = 0.001 } #budget left?
+		}
+		every_owned_province = {
+			limit = {
+				development = 9
+				Infra_CanGarrison = yes
+				Infra_CanConstruct = yes
+				NOT = { check_key = { lhs = Infra_Garrison value = 1 } } # for now only build up to Garrison rank 1
+				NOT = { check_key = { lhs = Infra_InConstGarrison value = 0.001 } }
+			}
+
+			AI_StateBuilding_TryGarrison = yes
+		}
+	}
+}
+
+AI_StateBuilding_TryGarrison = {
+	set_key = { lhs = Tmp_1 which = ROOT } # get remaining budget - set in AI_StateBuilding_Garrison
+
+	set_key = { lhs = Tmp_8 which = Infra_GarrisonGoal } # get units for next garrison rank
+	subtract_key = { lhs = Tmp_8 which = Infra_GarrisonSize } # subtract current unit size
+	subtract_key = { lhs = Tmp_8 which = Infra_InConstGarrison } # units in construction
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_8 value = 1 } # at least 1 unit to build
+		}
+		set_key = { lhs = Tmp_9 which = Tmp_8 }
+		multiply_key = { lhs = Tmp_9 which = Infra_GarrisonSizeCost1 } # cost per unit --> this is the total costs for construction
+
+		# Check budget vs. cost and then built stuff
+		if = {
+			limit = {
+				check_key = { lhs = Tmp_1 which = Tmp_9 } # if budget greater costs
+			}
+
+			ROOT = {
+				set_key = { lhs = Tmp_9 which = PREV } # get costs into country
+				subtract_key = { lhs = Tmp_1 which = Tmp_9 } # remove costs from budget
+				POP_RemoveDucat = { type = which inp = Tmp_9 } # remove actual ducats
+			}
+
+			change_key = { lhs = Infra_Wealth which = Tmp_9 } # add construction money to infra wealth pool
+
+			set_key = { lhs = Construct_Parallel value = 4 }
+			log = "[This.GetName] AI builds Garrison here for [This.GV_Tmp_9] ducats"
+			Infra_StartProject = { id = 14 height = Tmp_8 width = Construct_Parallel } # build garrison (id=14)
+		}
+	}
+}
+
+AI_StateBuilding_Irrigation = {
+	##############################
+	### Building of Irrigation ###
+	##############################
+	# Get budget:
+	set_key = { lhs = Tmp_1 which = $budget$ }
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_1 value = 0.001 } #budget left?
+		}
+		every_owned_province = {
+			limit = {
+				Infra_CanIrrigation = yes
+				Infra_CanConstruct = yes
+				check_key = { lhs = Building_AgricultureFill value = 0.75 } # min. 75% 
+				check_key = { lhs = Land_CropOutput value = 2.25 } # min. crop output 
+				NOT = { check_key = { lhs = Infra_Irrigation value = 7 } }
+				NOT = { check_key = { lhs = Infra_InConstIrrigation value = 0.001 } }
+			}
+
+			AI_StateBuilding_TryIrrigation = yes
+		}
+	}
+}
+
+AI_StateBuilding_TryIrrigation = {
+	set_key = { lhs = Tmp_1 which = ROOT } # get remaining budget
+
+	set_key = { lhs = Tmp_8 which = Infra_IrrigationGoal } # get units for next irrigation rank
+	subtract_key = { lhs = Tmp_8 which = Infra_IrrigationSize } # subtract current unit size
+	subtract_key = { lhs = Tmp_8 which = Infra_InConstIrrigation } # units in construction
+
+	if = {
+		limit = {
+			check_key = { lhs = Tmp_8 value = 1 } # at least 1 unit to build
+		}
+		set_key = { lhs = Tmp_9 which = Tmp_8 }
+		multiply_key = { lhs = Tmp_9 which = Infra_IrrigationSizeCost1 } # cost per unit --> this is the total costs for construction
+
+		# Check budget vs. cost and then built stuff
+		if = {
+			limit = {
+				check_key = { lhs = Tmp_1 which = Tmp_9 } # if budget greater costs
+			}
+
+			ROOT = {
+				set_key = { lhs = Tmp_9 which = PREV } # get costs into country
+				subtract_key = { lhs = Tmp_1 which = Tmp_9 } # remove costs from budget
+				POP_RemoveDucat = { type = which inp = Tmp_9 } # remove actual ducats
+			}
+
+			change_key = { lhs = Infra_Wealth which = Tmp_9 } # add construction money to infra wealth pool
+
+			set_key = { lhs = Construct_Parallel value = 4 }
+			log = "[This.GetName] AI builds Irrigation here for [This.GV_Tmp_9] ducats"
+			Infra_StartProject = { id = 11 height = Tmp_8 width = Construct_Parallel } # build irrigation (id=11)
+		}
+	}
+}
+
 AI_StateBuilding_Cleanup = {
 	set_key = { lhs = Tmp_0 value = 0 }	
 	set_key = { lhs = Tmp_1 value = 0 }
@@ -877,6 +1031,8 @@ AI_StateBuilding_Cleanup = {
 	set_key = { lhs = Public_Tmp1 value = 0 }
 	set_key = { lhs = Public_Tmp2 value = 0 }
 	set_key = { lhs = Public_Tmp3 value = 0 }
+	set_key = { lhs = Public_Tmp4 value = 0 }
+	set_key = { lhs = Public_Tmp5 value = 0 }
 
 	every_province = {
 		set_key = { lhs = Tmp_0 value = 0 }	
@@ -891,5 +1047,7 @@ AI_StateBuilding_Cleanup = {
 		set_key = { lhs = Tmp_9 value = 0 }
 		set_key = { lhs = Public_Tmp1 value = 0 }
 		set_key = { lhs = Public_Tmp2 value = 0 }
+		set_key = { lhs = Public_Tmp3 value = 0 }
+		set_key = { lhs = Public_Tmp4 value = 0 }
 	}
 }
