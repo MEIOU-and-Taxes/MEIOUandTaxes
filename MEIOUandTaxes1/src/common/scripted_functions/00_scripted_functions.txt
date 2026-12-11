@@ -351,10 +351,10 @@ can_change_culture = {
 				}
 				OR = { # Cultural Unions can convert accepted provinces to state culture
 					has_owner_accepted_culture = yes
-					AND = {
+					#AND = {
 						owner = { total_development = 1200 }
-						culture_group = owner
-					}
+						#culture_group = owner ##may cause error entries due to AAA handling
+					#}
 				}
 				#Special Cases scripted trigger
 				CV_is_special_case = yes
@@ -527,8 +527,13 @@ can_colonize_province_siberian_frontier = {
 			FROM = { is_colonial_nation = yes }
 		}
 		allow = {
-			FROM = { 
-				capital_scope = { colonial_region = ROOT } 
+			FROM = {
+				# capital's colonial region until 1740
+				# To fill gaps and go proper american
+				OR = {
+					is_year = 1740
+					capital_scope = { colonial_region = ROOT }
+				}
 				# variable_arithmetic_trigger = { 
 				# 	export_to_variable = {
 				# 		variable_name = no_colonies
@@ -545,6 +550,59 @@ can_colonize_province_siberian_frontier = {
 				# 		}
 				# 	}
 				# }
+			}
+			# In the Americas, only coastal or river provinces until 1600
+			OR = {
+				is_year = 1600
+				NOT = {
+					OR = {
+						continent = north_america
+						continent = south_america
+					}
+				}
+				has_port = yes
+				check_key = { lhs = TN_River value = 1 }
+			}
+		}
+	}
+	# Inca frontier
+	condition = {
+		tooltip = "INCA_FRONTIER_TT"
+		potential = {
+			FROM = { has_country_modifier = inca_mitmaqkuna }
+		}
+		allow = {
+			OR = {
+				area = cuzco_area
+				area = arequipa_area
+				area = kuntisuyu_area
+				area = antisuyu_area
+				area = upper_peru_area
+				area = beni_area
+				area = nazca_area
+				area = huanuco_area
+				area = cajamarca_area
+				area = chimor_area
+				area = ayavaca_area
+				AND = {
+					area = quito_area
+					NOT = { province_id = 2065 }	# Galapagos
+				}
+				area = ucayali_area
+				AND = {
+					FROM = { has_country_flag = inca_frontier_collasuyu }
+					OR = {
+						area = northern_chile_area
+						area = tucuman_area
+					}
+				}
+				AND = {
+					FROM = { has_country_flag = inca_frontier_north }
+					OR = {
+						area = popayan_area
+						area = bogota_area
+					}
+				}
 			}
 		}
 	}

@@ -273,11 +273,11 @@ Prov_PowInit = {
 	if = {
 		limit = {
 			owner = {
-				check_key = { lhs = Privilege_BGService value = 1 }
+				check_key = { lhs = Privilege_BGServiceE value = 1 }
 			}
 		}
 		owner = {
-			set_key = { lhs = Tmp_1 which = Privilege_BGService }
+			set_key = { lhs = Tmp_1 which = Privilege_BGServiceE }
 			PREV = { set_key = { lhs = Tmp_1 which = PREV } }
 			set_key = { lhs = Tmp_1 value = 0 }
 		}
@@ -311,11 +311,11 @@ Prov_PowInit = {
 	if = {
 		limit = {
 			owner = {
-				check_key = { lhs = Privilege_CLTax value = 1 }
+				check_key = { lhs = Privilege_CLTaxE value = 1 }
 			}
 		}
 		owner = {
-			set_key = { lhs = Tmp_1 which = Privilege_CLTax }
+			set_key = { lhs = Tmp_1 which = Privilege_CLTaxE }
 			PREV = { set_key = { lhs = Tmp_1 which = PREV } }
 			set_key = { lhs = Tmp_1 value = 0 }
 		}
@@ -332,11 +332,11 @@ Prov_PowInit = {
 	if = {
 		limit = {
 			owner = {
-				check_key = { lhs = Privilege_CLService value = 1 }
+				check_key = { lhs = Privilege_CLServiceE value = 1 }
 			}
 		}
 		owner = {
-			set_key = { lhs = Tmp_1 which = Privilege_CLService }
+			set_key = { lhs = Tmp_1 which = Privilege_CLServiceE }
 			PREV = { set_key = { lhs = Tmp_1 which = PREV } }
 			set_key = { lhs = Tmp_1 value = 0 }
 		}
@@ -918,7 +918,7 @@ Prov_DoPowNO = {
 	### Treatment effects, essentially class concern due to power changes
 	# Half effect (PowChange * 0.5), representing the degree that the class can accept self-responsibiliy for their changes
 	set_key = { lhs = Tmp_0 which = Prov_NOPowChange }
-	multiply_key = { lhs = Tmp_0 value = 0.005 }
+	multiply_key = { lhs = Tmp_0 value = 0.5 }
 	Public_ChangeConcern = { Concern=Hierarchy type=which inp=Tmp_0 }
 
 	set_key = { lhs = Tmp_0 value = 0 }
@@ -1050,7 +1050,7 @@ Prov_DoPowBG = {
 	### Treatment effects, essentially class concern due to power changes
 	# Half effect (PowChange * 0.5), representing the degree that the class can accept self-responsibiliy for their changes
 	set_key = { lhs = Tmp_0 which = Prov_BGPowChange }
-	multiply_key = { lhs = Tmp_0 value = 0.005 }
+	multiply_key = { lhs = Tmp_0 value = 0.5 }
 	Public_ChangeConcern = { Concern=Consultation type=which inp=Tmp_0 }
 
 	set_key = { lhs = Tmp_0 value = 0 }
@@ -1178,7 +1178,7 @@ Prov_DoPowCL = {
 	### Treatment effects, essentially class concern due to power changes
 	# Half effect (PowChange * 0.5), representing the degree that the class can accept self-responsibiliy for their changes
 	set_key = { lhs = Tmp_0 which = Prov_CLPowChange }
-	multiply_key = { lhs = Tmp_0 value = 0.005 }
+	multiply_key = { lhs = Tmp_0 value = 0.5 }
 	Public_ChangeConcern = { Concern=Spirituality type=which inp=Tmp_0 }
 
 	set_key = { lhs = Tmp_0 value = 0 }
@@ -1248,14 +1248,14 @@ Prov_DoPowBU = {
 				set_key = { lhs = Prov_BUPowChange which = Tmp_0 }
 			}
 			else = {
-				set_key = { lhs = Prov_BUPowChange which = Prov_BUPow }
-				subtract_key = { lhs = Prov_BUPowChange which = Tmp_0 }
+				set_key = { lhs = Prov_BUPowChange which = Tmp_0 }
+				subtract_key = { lhs = Prov_BUPowChange which = Prov_BUPow } 
 				multiply_key = { lhs = Prov_BUPowChange value = 0.005 } # 50%, 0-100 scale to 0-1.0
 				if = {
 					limit = {
-						NOT = { check_key = { lhs = Prov_BUPowChange value = 0.1 } }
+						NOT = { check_key = { lhs = Prov_BUPowChange value = 0.05 } }
 					}
-					set_key = { lhs = Prov_BUPowChange value = 0.1 }
+					set_key = { lhs = Prov_BUPowChange value = 0.05 }
 				}
 			}
 		}
@@ -2097,9 +2097,9 @@ Prov_TaxDo = {
 				limit = {
 					owner = {
 						AND = {
-							NOT = { Rights_BUInd2HasGreater = yes }
-							NOT = { Rights_BUDir2HasGreater = yes }
-							NOT = { Rights_BUTax3HasGreater = yes }
+							Rights_NotHasGreater = { Right=BUInd Lvl=2 }
+							Rights_NotHasGreater = { Right=BUDir Lvl=2 }
+							Rights_NotHasGreater = { Right=BUTax Lvl=3 }
 						}
 					}
 				}
@@ -2111,8 +2111,8 @@ Prov_TaxDo = {
 					limit = {
 						owner = {
 							AND = {
-								Rights_BUTax2Has = yes
-								Rights_BUDir1Has = yes
+								Rights_Has = { Right=BUTax Lvl=2 }
+								Rights_Has = { Right=BUDir Lvl=1 }
 							}
 						}
 					}
@@ -2124,8 +2124,8 @@ Prov_TaxDo = {
 					limit = {
 						owner = {
 							AND = {
-								Rights_BUTax2Has = yes
-								Rights_BUInd1Has = yes
+								Rights_Has = { Right=BUTax Lvl=2 }
+								Rights_Has = { Right=BUInd Lvl=1 }
 							}
 						}
 					}
@@ -2350,7 +2350,7 @@ Prov_NOPowerCalc = {
 	if = { # Noble estates extend beyond their own holdings
 		limit = {
 			owner = {
-				Rights_NOGov1Has = yes
+				Rights_Has = { Right=NOGov Lvl=1 }
 			}
 		}
 		set_key = { lhs = Tmp_5 value = 100 }
@@ -2383,7 +2383,7 @@ Prov_NOPowerCalc = {
 	else_if = {	# Nobles can tax anyone and everyone in the countryside
 		limit = {
 			owner = {
-				Rights_NOGov2Has = yes
+				Rights_Has = { Right=NOGov Lvl=2 }
 			}
 		}
 		set_key = { lhs = NO_RuralPowerScalar which = SF_PrpResources }
@@ -2394,7 +2394,7 @@ Prov_NOPowerCalc = {
 	else_if = {	# Noble estates are limited to their own holdings
 		limit = {
 			owner = {
-				Rights_NOGov3Has = yes
+				Rights_Has = { Right=NOGov Lvl=3 }
 			}
 		}
 		set_key = { lhs = NO_RuralPowerScalar which = SF_PrpResources }
@@ -2406,7 +2406,7 @@ Prov_NOPowerCalc = {
 	else_if = {	# Nobles can raise dues from free peasants on their own land
 		limit = {
 			owner = {
-				Rights_NOGov4Has = yes
+				Rights_Has = { Right=NOGov Lvl=4 }
 			}
 		}
 		set_key = { lhs = NO_RuralPowerScalar which = NO_PrpResources }
@@ -2429,7 +2429,7 @@ Prov_NOPowerCalc = {
 	else_if = {	# Nobles cannot raise due from free peasants
 		limit = {
 			owner = {
-				Rights_NOGov5Has = yes
+				Rights_Has = { Right=NOGov Lvl=5 }
 			}
 		}
 		set_key = { lhs = NO_RuralPowerScalar value = 100 }
@@ -2510,10 +2510,10 @@ Prov_DoTaxNO = {
 	if = {
 		limit = {
 			owner = {
-				NOT = { Rights_NOGov5HasGreater = yes }
-				NOT = { Rights_BUTax4Has = yes }
-				Rights_BGGov3HasGreater = yes
-				Rights_BGGov6HasGreater = no
+				Rights_NotHasGreater = { Right=NOGov Lvl=5 }
+				Rights_NotHas = { Right=BUTax Lvl=4 }
+				Rights_HasGreater = { Right=BGGov Lvl=3 }
+				Rights_NotHasGreater = { Right=BGGov Lvl=6 }
 			}
 		}
 		# Calc tax rate
@@ -2521,7 +2521,7 @@ Prov_DoTaxNO = {
 		if = {
 			limit = {
 				owner = {
-					Rights_NOGov1Has = yes
+					Rights_Has = { Right=NOGov Lvl=1 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 2.5 }
@@ -2529,7 +2529,7 @@ Prov_DoTaxNO = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_NOGov2Has = yes
+					Rights_Has = { Right=NOGov Lvl=2 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 2 }
@@ -2537,7 +2537,7 @@ Prov_DoTaxNO = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_NOGov3Has = yes
+					Rights_Has = { Right=NOGov Lvl=3 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 1.5 }
@@ -2545,7 +2545,7 @@ Prov_DoTaxNO = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_NOGov4Has = yes
+					Rights_Has = { Right=NOGov Lvl=4 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 1.0 }
@@ -2553,7 +2553,7 @@ Prov_DoTaxNO = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_NOGov5Has = yes
+					Rights_Has = { Right=NOGov Lvl=5 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 0.5 }
@@ -2565,7 +2565,7 @@ Prov_DoTaxNO = {
 		if = {
 			limit = {
 				owner = {
-					Rights_BGGov4Has = yes
+					Rights_Has = { Right=BGGov Lvl=4 }
 				}
 			}
 			multiply_key = { lhs = Tax_TmpBase value = 0.666 }
@@ -2573,7 +2573,7 @@ Prov_DoTaxNO = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_BGGov5HasGreater = yes
+					Rights_HasGreater = { Right=BGGov Lvl=5 }
 				}
 			}
 			multiply_key = { lhs = Tax_TmpBase value = 0.333 }
@@ -2600,7 +2600,7 @@ Prov_DoTaxNO = {
 				check_key = { lhs = Tax_TmpBase value = 0.001 }
 			}
 			Tax_CalcClass = { Class=BG TaxBase=Wealth Burgher=yes TaxType=RentsNO Flow=yes }
-			multiply_key = { lhs = Tax_TmpBase value = 0.333 }
+			multiply_key = { lhs = Tax_TmpBase value = 0.25 }
 			Tax_CalcClass = { Class=RE TaxBase=Wealth TaxType=RentsNO Flow=yes }
 		}
 	}
@@ -2668,8 +2668,9 @@ Prov_DoTaxNO = {
 	if = {
 		limit = {
 			owner = { Privilege_Has = { Privilege=BGCivic Lvl=3 } }
+			has_province_flag = City_Present
 		}
-		set_key = { lhs = Tax_TmpBase value = 20 }
+		set_key = { lhs = Tax_TmpBase value = 5 }
 
 		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
 		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
@@ -2688,27 +2689,37 @@ Prov_DoTaxNO = {
 			Tax_CalcSlot = { GoodID=36 TaxType=CivicNO } # Tax the slot
 			Tax_CalcSlot = { GoodID=39 TaxType=CivicNO } # Tax the slot
 			Tax_CalcSlot = { GoodID=40 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=43 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=44 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=45 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=46 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=47 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=48 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=49 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=50 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=51 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=52 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=53 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=54 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=56 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=57 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=58 TaxType=CivicNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=59 TaxType=CivicNO } # Tax the slot
 		}
 		Tax_ResetTax = yes
 	}
 	# Urban Civic Service
 	if = {
 		limit = {
-			owner = { Privilege_HasGreater = { Privilege=BGLicensing Lvl=1 } }
+			owner = { Privilege_HasGreater = { Privilege=BGLicensing Lvl=2 } }
+			has_province_flag = City_Present
 		}
 		if = {
 			limit = {
-				owner = { Privilege_HasGreater = { Privilege=BGLicensing Lvl=2 } }
+				owner = { Privilege_HasGreater = { Privilege=BGLicensing Lvl=3 } }
+				has_province_flag = City_Present
 			}
-			if = {
-				limit = {
-					owner = { Privilege_Has = { Privilege=BGLicensing Lvl=3 } }
-				}
-				set_key = { lhs = Tax_TmpBase value = 20 }
-			}
-			else = {
-				set_key = { lhs = Tax_TmpBase value = 10 }
-			}
+			set_key = { lhs = Tax_TmpBase value = 10 }
 		}
 		else = {
 			set_key = { lhs = Tax_TmpBase value = 5 }
@@ -2731,6 +2742,22 @@ Prov_DoTaxNO = {
 			Tax_CalcSlot = { GoodID=36 TaxType=LicensingNO } # Tax the slot
 			Tax_CalcSlot = { GoodID=39 TaxType=LicensingNO } # Tax the slot
 			Tax_CalcSlot = { GoodID=40 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=43 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=44 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=45 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=46 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=47 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=48 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=49 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=50 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=51 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=52 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=53 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=54 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=56 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=57 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=58 TaxType=LicensingNO } # Tax the slot
+			Tax_CalcSlot = { GoodID=59 TaxType=LicensingNO } # Tax the slot			
 		}
 		Tax_ResetTax = yes
 	}
@@ -2747,18 +2774,19 @@ Prov_DoTaxNO = {
 				NOT = { has_country_modifier = BG_TaxRelief_M }
 				NOT = { has_country_modifier = BG_TaxRelief_L }
 			}
+			has_province_flag = City_Present # No City no Burghers
 		}
 		# Calc tax rate
 		# Lower rate for urban
 		if = {
 			limit = {
-				owner = { Rights_BGCom4Has = yes }
+				owner = { Rights_Has = { Right=BGCom Lvl=4 } }
 			}
 			set_key = { lhs = Tax_TmpBase value = 5 }
 		}
 		else_if = {
 			limit = {
-				owner = { Rights_BGCom5Has = yes }
+				owner = { Rights_Has = { Right=BGCom Lvl=5 } }
 			}
 			set_key = { lhs = Tax_TmpBase value = 10 }
 		}
@@ -2785,135 +2813,52 @@ Prov_DoTaxNO = {
 Prov_DoPowerBG = {
 }
 Prov_DoTaxBG = {
-	# Local taxation
-	## Property tax
-	## Represents local urban taxation within the city
-	## Most common form of tax, will fund cities in place of a bureaucracy
-	## Applies to urbanites, and nobles proportionate to their urban presence (property share)
-	# Calc tax rate
 	if = {
 		limit = {
-			owner = {
-				Rights_BGGov6HasGreater = yes
-			}
+			has_province_flag = City_Present # No City No Burghers -> No Taxation Calc Necessary
 		}
-		set_key = { lhs = Tax_TmpBase value = 5 }
-	}
-	else_if = {
-		limit = {
-			owner = {
-				Rights_BGGov5Has = yes
-			}
-		}
-		set_key = { lhs = Tax_TmpBase value = 4 }
-	}
-	else_if = {
-		limit = {
-			owner = {
-				Rights_BGGov4Has = yes
-			}
-		}
-		set_key = { lhs = Tax_TmpBase value = 3 }
-	}
-	else_if = {
-		limit = {
-			owner = {
-				Rights_BGGov3Has = yes
-			}
-		}
-		set_key = { lhs = Tax_TmpBase value = 2 }
-	}
-	else = {
-		set_key = { lhs = Tax_TmpBase value = 1 }
-	}
-	
-	if = {
-		limit = {
-			check_key = { lhs = Prov_TRPow value = 0.001 }
-		}
-		multiply_key = { lhs = Tax_TmpBase which = Prov_TRPowCap }
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 }
-	}
-	set_key = { lhs = Tmp_4 which = Tax_TmpBase }
-	if = {
-		limit = {
-			owner = {
-				Rights_NOGov4HasGreater = yes
-				Rights_NOGov6Has = no
-			}
-		}
-		multiply_key = { lhs = Tax_TmpBase value = 0.5 }
-	}
-
-	if = {
-		limit = {
-			check_key = { lhs = Tax_TmpBase value = 0.001 }
-		}
-		Tax_CalcClass = { Class=BG TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
-	}
-
-	multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
-	multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
-
-	if = {
-		limit = {
-			check_key = { lhs = Tax_TmpBase value = 0.001 }
-		}
-		Tax_CalcClass = { Class=RE TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
-	}
-	multiply_key = { lhs = Tax_TmpBase value = 0.5 }
-	Tax_CalcClass = { Class=NO TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
-	if = {
-		limit = {
-			owner = { # Charity dues exempt clergy
-				Rights_CLObl3Has = yes
-			}
-		}
-		Tax_CalcClass = { Class=CL TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
-	}
-	# Calc tax rate
-	if = {
-		limit = {
-			owner = {
-				Rights_BGGov6HasGreater = yes
-			}
-		}
+		# Local taxation
+		## Property tax
+		## Represents local urban taxation within the city
+		## Most common form of tax, will fund cities in place of a bureaucracy
+		## Applies to urbanites, and nobles proportionate to their urban presence (property share)
+		# Calc tax rate
 		if = {
 			limit = {
 				owner = {
-					Rights_BGGov6Has = yes
+					Rights_HasGreater = { Right=BGGov Lvl=6 }
 				}
 			}
-			set_key = { lhs = Tax_TmpBase value = 0.25 }
+			set_key = { lhs = Tax_TmpBase value = 5 }
+		}
+		else_if = {
+			limit = {
+				owner = {
+					Rights_Has = { Right=BGGov Lvl=5 }
+				}
+			}
+			set_key = { lhs = Tax_TmpBase value = 4 }
+		}
+		else_if = {
+			limit = {
+				owner = {
+					Rights_Has = { Right=BGGov Lvl=4 }
+				}
+			}
+			set_key = { lhs = Tax_TmpBase value = 3 }
+		}
+		else_if = {
+			limit = {
+				owner = {
+					Rights_Has = { Right=BGGov Lvl=3 }
+				}
+			}
+			set_key = { lhs = Tax_TmpBase value = 2 }
 		}
 		else = {
-			set_key = { lhs = Tax_TmpBase value = 0.5 }
+			set_key = { lhs = Tax_TmpBase value = 1 }
 		}
-
-		# Rural Ownership
-		if = {
-			limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=1 } } }
-			if = {
-				limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=2 } } }
-				if = {
-					limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=3 } } }
-					if = {
-						limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=4 } } }
-						multiply_key = { lhs = Tax_TmpBase value = 1.4 }
-					}
-					else = {
-						multiply_key = { lhs = Tax_TmpBase value = 1.3 }
-					}
-				}
-				else = {
-					multiply_key = { lhs = Tax_TmpBase value = 1.2 }
-				}
-			}
-			else = {
-				multiply_key = { lhs = Tax_TmpBase value = 1.05 }
-			}
-		}
-
+		
 		if = {
 			limit = {
 				check_key = { lhs = Prov_TRPow value = 0.001 }
@@ -2921,105 +2866,61 @@ Prov_DoTaxBG = {
 			multiply_key = { lhs = Tax_TmpBase which = Prov_TRPowCap }
 			multiply_key = { lhs = Tax_TmpBase value = 0.01 }
 		}
-
-		multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
-
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=SF TaxBase=WealthResources TaxType=PropBG Flow=yes }
-		}
-	}
-	Tax_ResetTax = yes
-	if = {
-		limit = {
-			owner = {
-				Rights_NOGov4HasGreater = yes
-				Rights_NOGov6Has = no
-			}
-		}
-		set_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase value = 0.5 }
-
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=NO TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
-		}
-
-		multiply_key = { lhs = Tax_TmpBase which = Prov_NOPow } # Proportionate to power
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
-
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=RE TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
-			multiply_key = { lhs = Tax_TmpBase value = 0.25 }
-			Tax_CalcClass = { Class=BG TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
-			if = {
-				limit = {
-					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
-					}
-				}
-				Tax_CalcClass = { Class=CL TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
-			}
-		}
-		Tax_ResetTax = yes
-		set_key = { lhs = Tmp_4 value = 0 }
-	}
-	Tax_ResetTax = yes
-
-	## Excises
-	## Represents burgher taxes on goods, common period-appropriate taxation
-	## Bureau will take over this domain
-	if = {
-		limit = {
-			owner = {
-				Rights_BGGov5HasGreater = yes
-			}
-		}
-		# Calc tax rate
-		set_key = { lhs = Tax_TmpBase value = 8 }
-		if = {
-			limit = {
-				check_key = { lhs = TN_ProvPrc9 value = 35 }
-			}
-			multiply_key = { lhs = Tax_TmpBase value = 35 }
-		}
-		else = {
-			multiply_key = { lhs = Tax_TmpBase which = TN_ProvPrc9 } # Multiply by good price
-		}
-		multiply_key = { lhs = Tax_TmpBase which = Prov_BUPowInv } # Proportionate to power
-
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=BG TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
-		}
-
-		multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
-		
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=RE TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
-		}
 		set_key = { lhs = Tmp_4 which = Tax_TmpBase }
 		if = {
 			limit = {
 				owner = {
-					Rights_BGGov6HasGreater = yes
+					Rights_HasGreater = { Right=NOGov Lvl=4 }
+					Rights_NotHas = { Right=NOGov Lvl=6 }
 				}
 			}
-			multiply_key = { lhs = Tax_TmpBase which = SF_PrpBuilding } # Proportionate to power
+			multiply_key = { lhs = Tax_TmpBase value = 0.5 }
+		}
+
+		if = {
+			limit = {
+				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			}
+			Tax_CalcClass = { Class=BG TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
+		}
+
+		multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
+		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+
+		if = {
+			limit = {
+				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			}
+			Tax_CalcClass = { Class=RE TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
+		}
+		multiply_key = { lhs = Tax_TmpBase value = 0.5 }
+		Tax_CalcClass = { Class=NO TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
+		if = {
+			limit = {
+				owner = { # Charity dues exempt clergy
+					Rights_Has = { Right=CLObl Lvl=3 }
+				}
+			}
+			Tax_CalcClass = { Class=CL TaxBase=WealthBuilding TaxType=PropBG Flow=yes }
+		}
+		# Calc tax rate
+		if = {
+			limit = {
+				owner = {
+					Rights_HasGreater = { Right=BGGov Lvl=6 }
+				}
+			}
+			if = {
+				limit = {
+					owner = {
+						Rights_Has = { Right=BGGov Lvl=6 }
+					}
+				}
+				set_key = { lhs = Tax_TmpBase value = 0.25 }
+			}
+			else = {
+				set_key = { lhs = Tax_TmpBase value = 0.5 }
+			}
 
 			# Rural Ownership
 			if = {
@@ -3030,8 +2931,8 @@ Prov_DoTaxBG = {
 						limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=3 } } }
 						if = {
 							limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=4 } } }
-								multiply_key = { lhs = Tax_TmpBase value = 1.4 }
-							}
+							multiply_key = { lhs = Tax_TmpBase value = 1.4 }
+						}
 						else = {
 							multiply_key = { lhs = Tax_TmpBase value = 1.3 }
 						}
@@ -3044,273 +2945,405 @@ Prov_DoTaxBG = {
 					multiply_key = { lhs = Tax_TmpBase value = 1.05 }
 				}
 			}
+
+			if = {
+				limit = {
+					check_key = { lhs = Prov_TRPow value = 0.001 }
+				}
+				multiply_key = { lhs = Tax_TmpBase which = Prov_TRPowCap }
+				multiply_key = { lhs = Tax_TmpBase value = 0.01 }
+			}
+
+			multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
 			multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+
 			if = {
 				limit = {
 					check_key = { lhs = Tax_TmpBase value = 0.001 }
 				}
-				Tax_CalcClass = { Class=SF TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
+				Tax_CalcClass = { Class=SF TaxBase=WealthResources TaxType=PropBG Flow=yes }
 			}
 		}
-		set_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = NO_PrpBuilding } # Proportionate to power
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+		Tax_ResetTax = yes
 		if = {
 			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcClass = { Class=NO TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
-		}
-
-		if = {
-			limit = {
-				owner = { # Charity dues exempt clergy
-					Rights_CLObl3Has = yes
+				owner = {
+					Rights_HasGreater = { Right=NOGov Lvl=4 }
+					Rights_NotHas = { Right=NOGov Lvl=6 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase which = Tmp_4 }
-			multiply_key = { lhs = Tax_TmpBase which = CL_PrpBuilding } # Proportionate to power
+			multiply_key = { lhs = Tax_TmpBase value = 0.5 }
+
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcClass = { Class=NO TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
+			}
+
+			multiply_key = { lhs = Tax_TmpBase which = Prov_NOPow } # Proportionate to power
+			multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcClass = { Class=RE TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
+				multiply_key = { lhs = Tax_TmpBase value = 0.25 }
+				Tax_CalcClass = { Class=BG TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
+				if = {
+					limit = {
+						owner = { # Charity dues exempt clergy
+							Rights_Has = { Right=CLObl Lvl=3 }
+						}
+					}
+					Tax_CalcClass = { Class=CL TaxBase=WealthBuilding TaxType=PropNO Flow=yes }
+				}
+			}
+			Tax_ResetTax = yes
+			set_key = { lhs = Tmp_4 value = 0 }
+		}
+		Tax_ResetTax = yes
+
+		## Excises
+		## Represents burgher taxes on goods, common period-appropriate taxation
+		## Bureau will take over this domain
+		if = {
+			limit = {
+				owner = {
+					Rights_HasGreater = { Right=BGGov Lvl=5 }
+				}
+			}
+			# Calc tax rate
+			set_key = { lhs = Tax_TmpBase value = 8 }
+			if = {
+				limit = {
+					check_key = { lhs = TN_ProvPrc9 value = 35 }
+				}
+				multiply_key = { lhs = Tax_TmpBase value = 35 }
+			}
+			else = {
+				multiply_key = { lhs = Tax_TmpBase which = TN_ProvPrc9 } # Multiply by good price
+			}
+			multiply_key = { lhs = Tax_TmpBase which = Prov_BUPowInv } # Proportionate to power
+
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcClass = { Class=BG TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
+			}
+
+			multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
+			multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+			
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcClass = { Class=RE TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
+			}
+			set_key = { lhs = Tmp_4 which = Tax_TmpBase }
+			if = {
+				limit = {
+					owner = {
+						Rights_HasGreater = { Right=BGGov Lvl=6 }
+					}
+				}
+				multiply_key = { lhs = Tax_TmpBase which = SF_PrpBuilding } # Proportionate to power
+
+				# Rural Ownership
+				if = {
+					limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=1 } } }
+					if = {
+						limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=2 } } }
+						if = {
+							limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=3 } } }
+							if = {
+								limit = { owner = { Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=4 } } }
+									multiply_key = { lhs = Tax_TmpBase value = 1.4 }
+								}
+							else = {
+								multiply_key = { lhs = Tax_TmpBase value = 1.3 }
+							}
+						}
+						else = {
+							multiply_key = { lhs = Tax_TmpBase value = 1.2 }
+						}
+					}
+					else = {
+						multiply_key = { lhs = Tax_TmpBase value = 1.05 }
+					}
+				}
+				multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+				if = {
+					limit = {
+						check_key = { lhs = Tax_TmpBase value = 0.001 }
+					}
+					Tax_CalcClass = { Class=SF TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
+				}
+			}
+			set_key = { lhs = Tax_TmpBase which = Tmp_4 }
+			multiply_key = { lhs = Tax_TmpBase which = NO_PrpBuilding } # Proportionate to power
 			multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
 			if = {
 				limit = {
 					check_key = { lhs = Tax_TmpBase value = 0.001 }
 				}
-				Tax_CalcClass = { Class=CL TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
+				Tax_CalcClass = { Class=NO TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
 			}
-		}
-		Tax_ResetTax = yes
-	}
 
-	# Obligations
-	## Tolls
-	## Represents burgher taxation on trade entering cities, proportionate to power
-	## Bureau will take over this unless autonomy is institutional
-	if = {
-		limit = {
-			owner = {
-				OR = {
-					has_country_modifier = BG_SpecialToll_S
-					has_country_modifier = BG_SpecialToll_M
-					has_country_modifier = BG_SpecialToll_L
+			if = {
+				limit = {
+					owner = { # Charity dues exempt clergy
+						Rights_Has = { Right=CLObl Lvl=3 }
+					}
+				}
+				set_key = { lhs = Tax_TmpBase which = Tmp_4 }
+				multiply_key = { lhs = Tax_TmpBase which = CL_PrpBuilding } # Proportionate to power
+				multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+				if = {
+					limit = {
+						check_key = { lhs = Tax_TmpBase value = 0.001 }
+					}
+					Tax_CalcClass = { Class=CL TaxBase=Bought9 TaxType=ExciseBG Flow=yes }
 				}
 			}
-		}		
-		# Calc tax rate
-		set_key = { lhs = Tax_TmpBase value = 10 }
-		multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
-		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
-		#multiply_key = { lhs = Tax_TmpBase which = Prov_BUPowInv }
+			Tax_ResetTax = yes
+		}
+
+		# Obligations
+		## Tolls
+		## Represents burgher taxation on trade entering cities, proportionate to power
+		## Bureau will take over this unless autonomy is institutional
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						has_country_modifier = BG_SpecialToll_S
+						has_country_modifier = BG_SpecialToll_M
+						has_country_modifier = BG_SpecialToll_L
+					}
+				}
+			}		
+			# Calc tax rate
+			set_key = { lhs = Tax_TmpBase value = 10 }
+			multiply_key = { lhs = Tax_TmpBase which = Prov_BGPow } # Proportionate to power
+			multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
+			#multiply_key = { lhs = Tax_TmpBase which = Prov_BUPowInv }
+			
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				
+				#Tax_CalcSlot = { GoodID=31 TaxType=TollBU } # Tax the slot
+				Tax_CalcSlot = { GoodID=32 TaxType=TollBU } # Tax the slot
+				
+			}
+			Tax_ResetTax = yes
+		}
+		set_key = { lhs = Tmp_4 value = 0 }
 		
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			
-			#Tax_CalcSlot = { GoodID=31 TaxType=TollBU } # Tax the slot
-			Tax_CalcSlot = { GoodID=32 TaxType=TollBU } # Tax the slot
-			
-		}
-		Tax_ResetTax = yes
-	}
-	set_key = { lhs = Tmp_4 value = 0 }
-	
-	# Impact of State Reach (50% effect)
-	set_key = { lhs = Tmp_7 which = Prov_BUPowInv }
-	multiply_key = { lhs = Tmp_7 value = 0.5 }
-	change_key = { lhs = Tmp_7 value = 0.5 }
-	
-	set_key = { lhs = Tmp_3 which = BG_PrpResources }
-	multiply_key = { lhs = Tmp_3 value = 0.005 }
-	set_key = { lhs = Tmp_4 value = 1 }
-	subtract_key = { lhs = Tmp_4 which = Tmp_3 }
+		# Impact of State Reach (50% effect)
+		set_key = { lhs = Tmp_7 which = Prov_BUPowInv }
+		multiply_key = { lhs = Tmp_7 value = 0.5 }
+		change_key = { lhs = Tmp_7 value = 0.5 }
+		
+		set_key = { lhs = Tmp_3 which = BG_PrpResources }
+		multiply_key = { lhs = Tmp_3 value = 0.005 }
+		set_key = { lhs = Tmp_4 value = 1 }
+		subtract_key = { lhs = Tmp_4 which = Tmp_3 }
 
-	# Industrial Monopoly
-	if = {
-		limit = {
-			owner = { Privilege_HasGreater = { Privilege=BGIndustry Lvl=1 } }
-		}
+		# Industrial Monopoly
 		if = {
 			limit = {
-				owner = { Privilege_Has = { Privilege=BGIndustry Lvl=2 } }
+				owner = { Privilege_HasGreater = { Privilege=BGIndustry Lvl=1 } }
 			}
-			set_key = { lhs = Tax_TmpBase value = 20 }
-		}
-		else = {
-			set_key = { lhs = Tax_TmpBase value = 10 }
-		}
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			if = {
+				limit = {
+					owner = { Privilege_Has = { Privilege=BGIndustry Lvl=2 } }
+				}
+				set_key = { lhs = Tax_TmpBase value = 10 }
 			}
-			Tax_CalcSlot = { GoodID=26 TaxType=IndustrialBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=28 TaxType=IndustrialBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=35 TaxType=IndustrialBG } # Tax the slot
-		}
-		Tax_ResetTax = yes
-	}
-
-	# Luxury Monopoly
-	if = {
-		limit = {
-			owner = { Privilege_HasGreater = { Privilege=BGLuxury Lvl=1 } }
-		}
-		if = {
-			limit = {
-				owner = { Privilege_Has = { Privilege=BGLuxury Lvl=2 } }
+			else = {
+				set_key = { lhs = Tax_TmpBase value = 5 }
 			}
-			set_key = { lhs = Tax_TmpBase value = 20 }
-		}
-		else = {
-			set_key = { lhs = Tax_TmpBase value = 10 }
-		}
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcSlot = { GoodID=26 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=28 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=35 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=46 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=48 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=56 TaxType=IndustrialBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=57 TaxType=IndustrialBG } # Tax the slot
 			}
-			Tax_CalcSlot = { GoodID=36 TaxType=LuxuryBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=39 TaxType=LuxuryBG } # Tax the slot
-		}
-		Tax_ResetTax = yes
-	}
-
-	# Consumer Goods Monopoly
-	if = {
-		limit = {
-			owner = { Privilege_HasGreater = { Privilege=BGConsumerGoods Lvl=1 } }
-		}
-		if = {
-			limit = {
-				owner = { Privilege_Has = { Privilege=BGConsumerGoods Lvl=2 } }
-			}
-			set_key = { lhs = Tax_TmpBase value = 20 }
-		}
-		else = {
-			set_key = { lhs = Tax_TmpBase value = 10 }
-		}
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
-			}
-			Tax_CalcSlot = { GoodID=24 TaxType=ConsumerGoodsBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=25 TaxType=ConsumerGoodsBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=33 TaxType=ConsumerGoodsBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=34 TaxType=ConsumerGoodsBG } # Tax the slot
-		}
-		Tax_ResetTax = yes
-	}
-
-	# Patent Enforcement
-	if = {
-		limit = {
-			owner = { Privilege_Has = { Privilege=BGPatent Lvl=2 } }
+			Tax_ResetTax = yes
 		}
 
-		set_key = { lhs = Tax_TmpBase value = 5 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
+		# Luxury Monopoly
 		if = {
 			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
+				owner = { Privilege_HasGreater = { Privilege=BGLuxury Lvl=1 } }
 			}
-			Tax_CalcSlot = { GoodID=24 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=25 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=26 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=27 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=28 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=33 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=34 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=35 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=36 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=39 TaxType=PatentBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=40 TaxType=PatentBG } # Tax the slot
+			if = {
+				limit = {
+					owner = { Privilege_Has = { Privilege=BGLuxury Lvl=2 } }
+				}
+				set_key = { lhs = Tax_TmpBase value = 10 }
+			}
+			else = {
+				set_key = { lhs = Tax_TmpBase value = 5 }
+			}
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcSlot = { GoodID=24 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=25 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=36 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=39 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=40 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=43 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=44 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=45 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=53 TaxType=LuxuryBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=58 TaxType=LuxuryBG } # Tax the slot
+			}
+			Tax_ResetTax = yes
 		}
-		Tax_ResetTax = yes
-	}
 
-	# Urban Civic Service
-	if = {
-		limit = {
-			owner = {
-				Privilege_HasGreater = { Privilege=BGCivic Lvl=1 }
-				NOT = { Privilege_Has = { Privilege=BGCivic Lvl=3 } }
+		# Consumer Goods Monopoly
+		if = {
+			limit = {
+				owner = { Privilege_HasGreater = { Privilege=BGConsumerGoods Lvl=1 } }
 			}
+			if = {
+				limit = {
+					owner = { Privilege_Has = { Privilege=BGConsumerGoods Lvl=2 } }
+				}
+				set_key = { lhs = Tax_TmpBase value = 10 }
+			}
+			else = {
+				set_key = { lhs = Tax_TmpBase value = 5 }
+			}
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcSlot = { GoodID=24 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=25 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=28 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=33 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=34 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=36 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=39 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=40 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=43 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=44 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=50 TaxType=ConsumerGoodsBG } # Tax the slot	
+				Tax_CalcSlot = { GoodID=51 TaxType=ConsumerGoodsBG } # Tax the slot	
+				Tax_CalcSlot = { GoodID=53 TaxType=ConsumerGoodsBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=57 TaxType=ConsumerGoodsBG } # Tax the slot				
+				Tax_CalcSlot = { GoodID=58 TaxType=ConsumerGoodsBG } # Tax the slot	
+			}
+			Tax_ResetTax = yes
 		}
+
+		# Urban Civic Service
 		if = {
 			limit = {
 				owner = { Privilege_Has = { Privilege=BGCivic Lvl=2 } }
 			}
-			set_key = { lhs = Tax_TmpBase value = 10 }
-		}
-		else = {
 			set_key = { lhs = Tax_TmpBase value = 5 }
-		}
 
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
-		multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_4 }
+			multiply_key = { lhs = Tax_TmpBase which = Tmp_7 }
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcSlot = { GoodID=24 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=25 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=26 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=27 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=28 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=33 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=34 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=35 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=36 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=39 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=40 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=43 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=44 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=45 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=46 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=47 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=48 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=49 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=50 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=51 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=52 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=53 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=54 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=56 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=57 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=58 TaxType=CivicBG } # Tax the slot
+				Tax_CalcSlot = { GoodID=59 TaxType=CivicBG } # Tax the slot				
 			}
-			Tax_CalcSlot = { GoodID=24 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=25 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=26 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=27 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=28 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=33 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=34 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=35 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=36 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=39 TaxType=CivicBG } # Tax the slot
-			Tax_CalcSlot = { GoodID=40 TaxType=CivicBG } # Tax the slot
+			Tax_ResetTax = yes
 		}
-		Tax_ResetTax = yes
-	}
-	# Guild Entrenchment
-	if = {
-		limit = {
-			owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=1 } }
-		}
+		# Guild Entrenchment
 		if = {
 			limit = {
-				owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=3 } }
+				owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=1 } }
 			}
 			if = {
 				limit = {
-					owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=4 } }
+					owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=3 } }
 				}
-				set_key = { lhs = Tax_TmpBase value = 0.30 }
+				if = {
+					limit = {
+						owner = { Privilege_HasGreater = { Privilege=BGGuild Lvl=4 } }
+					}
+					set_key = { lhs = Tax_TmpBase value = 0.30 }
+				}
+				set_key = { lhs = Tax_TmpBase value = 0.20 }
 			}
-			set_key = { lhs = Tax_TmpBase value = 0.20 }
-		}
-		else = {
-			set_key = { lhs = Tax_TmpBase value = 0.10 }
-		}
+			else = {
+				set_key = { lhs = Tax_TmpBase value = 0.10 }
+			}
 
-		if = {
-			limit = {
-				check_key = { lhs = Prov_TRPow value = 0.001 }
+			if = {
+				limit = {
+					check_key = { lhs = Prov_TRPow value = 0.001 }
+				}
+				multiply_key = { lhs = Tax_TmpBase which = Prov_TRPowCap }
+				multiply_key = { lhs = Tax_TmpBase value = 0.01 }
 			}
-			multiply_key = { lhs = Tax_TmpBase which = Prov_TRPowCap }
-			multiply_key = { lhs = Tax_TmpBase value = 0.01 }
-		}
 
-		if = {
-			limit = {
-				check_key = { lhs = Tax_TmpBase value = 0.001 }
+			if = {
+				limit = {
+					check_key = { lhs = Tax_TmpBase value = 0.001 }
+				}
+				Tax_CalcClass = { Class=RE TaxBase=Income TaxType=GuildBG Flow=yes }
 			}
-			Tax_CalcClass = { Class=RE TaxBase=Income TaxType=GuildBG Flow=yes }
 		}
+		Tax_ResetTax = yes
+		set_key = { lhs = Tmp_3 value = 0 }
+		set_key = { lhs = Tmp_4 value = 0 }
+		set_key = { lhs = Tmp_7 value = 0 }
 	}
-	Tax_ResetTax = yes
-	set_key = { lhs = Tmp_3 value = 0 }
-	set_key = { lhs = Tmp_4 value = 0 }
-	set_key = { lhs = Tmp_7 value = 0 }
 }
 Prov_DoPowerCL = {
 }
@@ -3330,13 +3363,13 @@ Prov_DoTaxCL = {
 	if = {
 		limit = {
 			owner = { # Charity dues exempt clergy
-				NOT = { Rights_CLTax3HasGreater = yes }
+				Rights_NotHasGreater = { Right=CLTax Lvl=3 }
 			}
 		}
 		if = {
 			limit = {
 				owner = {
-					Rights_CLTax1Has = yes
+					Rights_Has = { Right=CLTax Lvl=1 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 20 }
@@ -3362,7 +3395,7 @@ Prov_DoTaxCL = {
 		if = {
 			limit = {
 				owner = {
-					Rights_CLTax1Has = yes
+					Rights_Has = { Right=CLTax Lvl=1 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 8 }
@@ -3387,14 +3420,14 @@ Prov_DoTaxCL = {
 	if = {
 		limit = {
 			owner = {
-				Rights_CLTax2HasGreater = yes
+				Rights_HasGreater = { Right=CLTax Lvl=2 }
 			}
 			check_key = { lhs = CL_Total value = 0.01 }
 		}
-		set_key = { lhs = Tax_TmpBase value = 0.04 } # 0.25% of Wealth
+		set_key = { lhs = Tax_TmpBase value = 0.04 } # 0.04% of Income
 		multiply_key = { lhs = Tax_TmpBase which = Tmp_3 } ## Semi-exponential clergy power
 		### Base
-		change_key = { lhs = Tax_TmpBase value = 0.04 } # +0.2 = 0.5% of Wealth
+		change_key = { lhs = Tax_TmpBase value = 0.04 } # +0.04 = up to 0.08% of Income
 		if = {
 			limit = {
 				check_key = { lhs = Prov_TRPow value = 0.001 }
@@ -3406,7 +3439,7 @@ Prov_DoTaxCL = {
 		if = {
 			limit = {
 				owner = {
-					Rights_CLTax3Has = yes
+					Rights_Has = { Right=CLTax Lvl=3 }
 				}
 			}
 			Tax_CalcClass = { Class=SF TaxBase=Income TaxType=DonationsCL Flow=yes }
@@ -3447,7 +3480,7 @@ Prov_DoTaxCL = {
 			if = {
 				limit = {
 					owner = {
-						Rights_CLObl3Has = yes  # Clergy is taxpayer --> less charity
+						Rights_Has = { Right=CLObl Lvl=3 }  # Clergy is taxpayer --> less charity
 					}
 				}
 				if = {
@@ -3484,7 +3517,7 @@ Prov_DoTaxCL = {
 			if = {
 				limit = {
 					owner = {
-						Rights_CLObl3Has = yes # Clergy is taxpayer --> less charity
+						Rights_Has = { Right=CLObl Lvl=3 } # Clergy is taxpayer --> less charity
 					}
 				}
 				if = {
@@ -3509,9 +3542,51 @@ Prov_DoTaxCL = {
 				}
 			}
 			Tax_CalcClass = { Class=CL TaxBase=Wealth TaxType=CharityRE Flow=yes }
-			Tax_ResetTax = yes
+			Tax_ResetTax = yes			
 		}
-
+		# Church Privileges
+		if = {
+			limit = {
+				Privilege_HasGreater = { Privilege=CLAppointments Lvl=1 }
+			}
+			set_key = { lhs = Tax_TmpBase value = 5 } # 5% of Income
+			if = {
+				limit = {
+					Privilege_Has = { Privilege=CLAppointments Lvl=2 }
+				}
+				change_key = { lhs = Tax_TmpBase value = 5 } # increase to 10% of Income
+			}
+			else_if = {
+				limit = {
+					Privilege_Has = { Privilege=CLAppointments Lvl=3 }
+				}
+				change_key = { lhs = Tax_TmpBase value = 10 } # increase to 15% of Income
+			}
+			Tax_CalcClass = { Class=NO TaxBase=IncomeTax TaxType=DonationsCL Flow=yes }
+			Tax_CalcClass = { Class=BG TaxBase=IncomeTax TaxType=DonationsCL Flow=yes }
+			Tax_ResetTax = yes	
+		}
+		if = {
+			limit = {
+				Privilege_HasGreater = { Privilege=CLTaxE Lvl=3 }
+			}
+			set_key = { lhs = Tax_TmpBase value = 2.5 } # 2.5% of Income
+			if = {
+				limit = {
+					Privilege_Has = { Privilege=CLTaxE Lvl=4 }
+				}
+				change_key = { lhs = Tax_TmpBase value = 2.5 } # increase to 5% of Income
+			}
+			else_if = {
+				limit = {
+					Privilege_Has = { Privilege=CLTaxE Lvl=5 }
+				}
+				change_key = { lhs = Tax_TmpBase value = 5 } # increase to 10% of Income
+			}
+			Tax_CalcClass = { Class=NO TaxBase=IncomeTax TaxType=DonationsCL Flow=yes }
+			Tax_CalcClass = { Class=BG TaxBase=IncomeTax TaxType=DonationsCL Flow=yes }
+			Tax_ResetTax = yes	
+		}		
 	}
 }
 # Clans
@@ -3592,7 +3667,7 @@ Prov_DoTaxBU = {
 		if = {
 			limit = {
 				owner = { # Charity dues exempt clergy
-					Rights_CLObl3Has = yes
+					Rights_Has = { Right=CLObl Lvl=3 }
 				}
 			}
 			Tax_CalcClass = { Class=CL TaxBase=Wealth TaxType=Fees Bureau=yes }
@@ -3625,7 +3700,8 @@ Prov_DoTaxBU = {
 		### Land tax
 		if = {
 			limit = {
-				owner = { Tax_TaxLandCan = yes }
+				owner = { Tax_TaxLandCanCountry = yes }
+				Tax_TaxLandCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxLand }
 			set_key = { lhs = Tax_TmpBase value = 6.5 }
@@ -3648,7 +3724,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=WealthResources Notable=yes TaxType=Land Bureau=yes }
@@ -3659,7 +3735,8 @@ Prov_DoTaxBU = {
 		### Property tax
 		if = {
 			limit = {
-				owner = { Tax_TaxPropCan = yes }
+				owner = { Tax_TaxPropCanCountry = yes }
+				Tax_TaxPropCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxProp }
 			set_key = { lhs = Tax_TmpBase value = 5 }
@@ -3682,7 +3759,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=WealthBuilding Notable=yes TaxType=PropertyBU Bureau=yes }
@@ -3703,43 +3780,43 @@ Prov_DoTaxBU = {
 			}
 			if = {
 				limit = {
-					owner = { Rights_BGCom1Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=1 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 15 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom2Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=2 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 7.5 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom3Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=3 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 5 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom4Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=4 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 2.5 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom7Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=7 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 1 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom8Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=8 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 2 }
 			}
 			else_if = {
 				limit = {
-					owner = { Rights_BGCom10Has = yes }
+					owner = { Rights_Has = { Right=BGCom Lvl=10 } }
 				}
 				set_key = { lhs = Tax_TmpBase value = 0.5 }
 			}
@@ -3769,7 +3846,8 @@ Prov_DoTaxBU = {
 		# Applies to all free classes
 		if = {
 			limit = {
-				owner = { Tax_TaxPollCan = yes }
+				owner = { Tax_TaxPollCanCountry = yes }
+				Tax_TaxPollCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxPoll }
 			set_key = { lhs = Tax_TmpBase value = 10 }
@@ -3793,7 +3871,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBaseOverflow=yes Notable=yes TaxType=Poll Bureau=yes }
@@ -3807,7 +3885,8 @@ Prov_DoTaxBU = {
 		# Not enforced on poorer classes like residents, artisans and peasants
 		if = {
 			limit = {
-				owner = { Tax_TaxInheritCan = yes }
+				owner = { Tax_TaxInheritCanCountry = yes }
+				Tax_TaxInheritCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxInherit }
 			set_key = { lhs = Tax_TmpBase value = 30 }
@@ -3834,7 +3913,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=WealthResources Notable=yes MultiplierVal=0.04 TaxType=Inheritance Bureau=yes }
@@ -3848,7 +3927,8 @@ Prov_DoTaxBU = {
 		# An effective wealth tax, it asseses the assets of individuals and taxes a portion of a class's effective wealth
 		if = {
 			limit = {
-				owner = { Tax_TaxChattelsCan = yes }
+				owner = { Tax_TaxChattelsCanCountry = yes }
+				Tax_TaxChattelsCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxChattels }
 			set_key = { lhs = Tax_TmpBase value = 35 }
@@ -3872,7 +3952,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=Wealth Notable=yes TaxType=Chattel MultiplierVal=0.01 Bureau=yes }
@@ -3883,12 +3963,14 @@ Prov_DoTaxBU = {
 		## Tolls
 		if = {
 			limit = {
-				owner = { Tax_TaxTollCan = yes }
+				owner = { Tax_TaxTollCanCountry = yes }
+				Tax_TaxTollCanProv = yes
 				owner = {
 					NOT = { has_country_modifier = BG_TaxRelief_S }
 					NOT = { has_country_modifier = BG_TaxRelief_M }
 					NOT = { has_country_modifier = BG_TaxRelief_L }
 				}
+				has_province_flag = City_Present # No City No Commerce and no Burghers anyway
 			}
 			Tax_GetTaxRate = { TaxName=TaxToll }
 			set_key = { lhs = Tax_TmpBase value = 30 }
@@ -3921,7 +4003,8 @@ Prov_DoTaxBU = {
 		## Applies to salt consumption, at a rate of X * Salt price
 		if = {
 			limit = {
-				owner = { Tax_TaxSaltCan = yes }
+				owner = { Tax_TaxSaltCanCountry = yes }
+				Tax_TaxSaltCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxSalt }
 			set_key = { lhs = Tax_TmpBase value = 35 }
@@ -3944,7 +4027,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=Bought2 Notable=yes TaxType=SaltBU Bureau=yes }
@@ -3956,7 +4039,8 @@ Prov_DoTaxBU = {
 		## Applies to cashcrop consumption, at a rate of X * cashcrop price
 		if = {
 			limit = {
-				owner = { Tax_TaxSubstCan = yes }
+				owner = { Tax_TaxSubstCanCountry = yes }
+				Tax_TaxSubstCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxSubst }
 			set_key = { lhs = Tax_TmpBase value = 80 }
@@ -3980,7 +4064,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = { # Charity dues exempt clergy
-						Rights_CLObl3Has = yes
+						Rights_Has = { Right=CLObl Lvl=3 }
 					}
 				}
 				Tax_CalcClass = { building=yes Class=CL TaxBase=Bought9 Notable=yes TaxType=SubstancesBU Bureau=yes }
@@ -3993,7 +4077,8 @@ Prov_DoTaxBU = {
 		## Applies to the timber slot, simple X * Slot income tax
 		if = {
 			limit = {
-				owner = { Tax_TaxTimberCan = yes }
+				owner = { Tax_TaxTimberCanCountry = yes }
+				Tax_TaxTimberCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxTimber }
 			set_key = { lhs = Tax_TmpBase value = 15 }
@@ -4014,7 +4099,8 @@ Prov_DoTaxBU = {
 		## Applies to the food slot, simple X * SLot income tax
 		if = {
 			limit = {
-				owner = { Tax_TaxAlcoholCan = yes }
+				owner = { Tax_TaxAlcoholCanCountry = yes }
+				Tax_TaxAlcoholCanProv = yes
 			}
 			Tax_GetTaxRate = { TaxName=TaxAlcohol }
 			set_key = { lhs = Tax_TmpBase value = 15 }
@@ -4038,7 +4124,8 @@ Prov_DoTaxBU = {
 	## Abstracts seigneurial rights into this, proportionate to noble power
 	if = {
 		limit = {
-			owner = { Tax_TaxFeudalCan = yes }
+			owner = { Tax_TaxFeudalCanCountry = yes }
+			Tax_TaxFeudalCanProv = yes
 		}
 		Tax_GetTaxRate = { TaxName=TaxFeudal }
 				
@@ -4067,10 +4154,10 @@ Prov_DoTaxBU = {
 		if = {
 			limit = {
 				owner = {
-					NOT = { Rights_NOGov5HasGreater = yes }
-					NOT = { Rights_BUTax4Has = yes }
-					Rights_BGGov3HasGreater = yes
-					Rights_BGGov6HasGreater = no
+					Rights_NotHasGreater = { Right=NOGov Lvl=5 }
+					Rights_NotHas = { Right=BUTax Lvl=4 }
+					Rights_HasGreater = { Right=BGGov Lvl=3 }
+					Rights_NotHasGreater = { Right=BGGov Lvl=6 }
 				}
 			}
 			# Calc tax rate
@@ -4078,7 +4165,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = {
-						Rights_NOGov1Has = yes
+						Rights_Has = { Right=NOGov Lvl=1 }
 					}
 				}
 				set_key = { lhs = Tax_TmpBase value = 2.5 }
@@ -4086,7 +4173,7 @@ Prov_DoTaxBU = {
 			else_if = {
 				limit = {
 					owner = {
-						Rights_NOGov2Has = yes
+						Rights_Has = { Right=NOGov Lvl=2 }
 					}
 				}
 				set_key = { lhs = Tax_TmpBase value = 2 }
@@ -4094,7 +4181,7 @@ Prov_DoTaxBU = {
 			else_if = {
 				limit = {
 					owner = {
-						Rights_NOGov3Has = yes
+						Rights_Has = { Right=NOGov Lvl=3 }
 					}
 				}
 				set_key = { lhs = Tax_TmpBase value = 1.5 }
@@ -4102,7 +4189,7 @@ Prov_DoTaxBU = {
 			else_if = {
 				limit = {
 					owner = {
-						Rights_NOGov4Has = yes
+						Rights_Has = { Right=NOGov Lvl=4 }
 					}
 				}
 				set_key = { lhs = Tax_TmpBase value = 1.0 }
@@ -4110,7 +4197,7 @@ Prov_DoTaxBU = {
 			else_if = {
 				limit = {
 					owner = {
-						Rights_NOGov5Has = yes
+						Rights_Has = { Right=NOGov Lvl=5 }
 					}
 				}
 				set_key = { lhs = Tax_TmpBase value = 0.5 }
@@ -4130,7 +4217,7 @@ Prov_DoTaxBU = {
 			if = {
 				limit = {
 					owner = {
-						Rights_BGGov4Has = yes
+						Rights_Has = { Right=BGGov Lvl=4 }
 					}
 				}
 				multiply_key = { lhs = Tax_TmpBase value = 0.5 }
@@ -4138,7 +4225,7 @@ Prov_DoTaxBU = {
 			else_if = {
 				limit = {
 					owner = {
-						Rights_BGGov5HasGreater = yes
+						Rights_HasGreater = { Right=BGGov Lvl=5 }
 					}
 				}
 				multiply_key = { lhs = Tax_TmpBase value = 0.25 }
@@ -4171,7 +4258,8 @@ Tax_DoObligations = {
 	## Proportionate to noble power, then their loyalty, then made redundant by any bureaucracy
 	if = {
 		limit = {
-			owner = { Tax_TaxNobleCan = yes }
+			owner = { Tax_TaxNobleCanCountry = yes }
+			Tax_TaxNobleCanProv = yes
 		}
 		# Calc tax rate
 		# Get base rate
@@ -4179,7 +4267,7 @@ Tax_DoObligations = {
 		if = {
 			limit = {
 				owner = {
-					Rights_NOObl1Has = yes
+					Rights_Has = { Right=NOObl Lvl=1 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 10 }
@@ -4187,7 +4275,7 @@ Tax_DoObligations = {
 		else_if = {
 			limit = {
 				owner = {
-					Rights_NOObl2Has = yes
+					Rights_Has = { Right=NOObl Lvl=2 }
 				}
 			}
 			set_key = { lhs = Tax_TmpBase value = 12.5 }
@@ -4219,7 +4307,8 @@ Tax_DoObligations = {
 	## Bureaucracy will end difficulties and end this tax, and its dependent on burgher power and sentiment
 	if = {
 		limit = {
-			owner = { Tax_TaxCharterCan = yes }
+			owner = { Tax_TaxCharterCanCountry = yes }
+			Tax_TaxCharterCanProv = yes
 		}
 		# Calc tax rate
 		# Get base rate
@@ -4257,7 +4346,7 @@ Tax_DoObligations = {
 			check_key = { lhs = CL_IncomeTax value = 0.001 }
 
 			owner = {
-				Rights_CLObl2Has = yes
+				Rights_Has = { Right=CLObl Lvl=2 }
 			}
 		}
 		set_key = { lhs = Tax_TmpBase value = 10 }
@@ -4294,7 +4383,8 @@ Tax_DoObligations = {
 	## Tribute payed by the leaders of clans, to the highest leader, the tribal body (council, single leader, etc)
 	if = {
 		limit = {
-			owner = { Tax_TaxTributeCan = yes }
+			owner = { Tax_TaxTributeCanCountry = yes }
+			Tax_TaxTributeCanProv = yes
 		}
 		# Calc tax rate
 		# Get base rate
@@ -4368,7 +4458,7 @@ Prov_Unfree = {
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOTen2Has = yes }
+			owner = { Rights_Has = { Right=NOTen Lvl=2 } }
 		}
 		if = {
 			limit = {
@@ -4379,7 +4469,7 @@ Prov_Unfree = {
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOTen3Has = yes }
+			owner = { Rights_Has = { Right=NOTen Lvl=3 } }
 		}
 		if = {
 			limit = {
@@ -4390,7 +4480,7 @@ Prov_Unfree = {
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_NOTen4Has = yes }
+			owner = { Rights_Has = { Right=NOTen Lvl=4 } }
 		}
 		if = {
 			limit = {
@@ -4536,23 +4626,28 @@ Tax_CalcClass = {
 
 # Tax any slot that has the given good ID
 Tax_CalcSlot = {
-	set_key = { lhs = Tmp_1 which = Tax_TmpBase }
-	Tax_CalcSlotPer = { SlotID=0 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=1 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=2 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=3 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=4 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=5 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=6 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=7 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=8 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=9 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=10 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=11 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=12 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=13 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=14 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPer = { SlotID=15 GoodID=$GoodID$ TaxType=$TaxType$ }
+	if = {
+		limit = {
+			Prod_HasProd = { Prod=$GoodID$ }
+		}
+		set_key = { lhs = Tmp_1 which = Tax_TmpBase }
+		Tax_CalcSlotPer = { SlotID=0 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=1 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=2 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=3 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=4 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=5 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=6 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=7 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=8 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=9 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=10 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=11 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=12 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=13 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=14 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPer = { SlotID=15 GoodID=$GoodID$ TaxType=$TaxType$ }
+	}
 }
 
 # Taxes a given slot
@@ -4575,23 +4670,28 @@ Tax_CalcSlotPer = {
 
 # Tax any slot that has the given good ID
 Tax_CalcSlotScaled = {
-	set_key = { lhs = Tmp_1 which = Tax_TmpBase }
-	Tax_CalcSlotPerScaled = { SlotID=0 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=1 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=2 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=3 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=4 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=5 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=6 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=7 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=8 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=9 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=10 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=11 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=12 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=13 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=14 GoodID=$GoodID$ TaxType=$TaxType$ }
-	Tax_CalcSlotPerScaled = { SlotID=15 GoodID=$GoodID$ TaxType=$TaxType$ }
+	if = {
+		limit = {
+			Prod_HasProd = { Prod=$GoodID$ }
+		}
+		set_key = { lhs = Tmp_1 which = Tax_TmpBase }
+		Tax_CalcSlotPerScaled = { SlotID=0 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=1 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=2 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=3 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=4 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=5 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=6 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=7 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=8 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=9 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=10 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=11 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=12 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=13 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=14 GoodID=$GoodID$ TaxType=$TaxType$ }
+		Tax_CalcSlotPerScaled = { SlotID=15 GoodID=$GoodID$ TaxType=$TaxType$ }
+	}
 }
 
 # Taxes a given slot
@@ -4969,8 +5069,6 @@ Prov_OwnerChange_BU = {
 
 Prov_OwnerChange_effect = {
 	set_key = { lhs = YearsOfRule value = 0 }
-	set_key = { lhs = YearTimer5 value = 0 }
-	set_key = { lhs = YearTimer10 value = 0 }
 	set_key = { lhs = YearTimer25 value = 0 }
 	clr_province_flag = PlayerTaxCost
 	set_key = { lhs = Construct_Cost value = 0 }
@@ -4995,7 +5093,6 @@ Prov_OwnerChange_effect = {
     remove_province_modifier = Disp_Prod2
     remove_province_modifier = Disp_Trade
     remove_province_modifier = Disp_Trade_Cent
-	remove_province_modifier = Disp_Trade_Amount
 	remove_province_modifier = DG_RelGrp
     remove_province_modifier = Tax_Mod
 	remove_province_modifier = Disp_Mil
@@ -5116,7 +5213,7 @@ Prov_OwnerChange_effect = {
 	}
 	if = {
 		limit = {
-			NOT = { culture_group = owner }
+			NOT = { owner = { culture_group = PREV } }
 		}
 		
 		# subtract_key = { lhs = Prov_NOLoy value = 5 }

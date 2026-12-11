@@ -36,11 +36,21 @@ AI_PrivilegeMain = {
 	# AI_Reform_BGLicensing
 	# AI_Reform_BGTaxE
 	# AI_Reform_BGServiceE
+	# AI_Reform_CLImmunity
+	# AI_Reform_CLLearning
+	# AI_Reform_CLAttendance
+	# AI_Reform_CLBlasphemy
+	# AI_Reform_CLOffice
+	# AI_Reform_CLAppointments
+	# AI_Reform_CLPilgrimage
+	# AI_Reform_CLInquisition
+	# AI_Reform_CLTaxE
+	# AI_Reform_CLServiceE
 	AI_Privilege_ResetGoals = yes
 	
 	if = { limit = { has_country_flag = AI_Reform_NOGov } 
 		if = {
-			limit = { Rights_NOGov2Has = yes }
+			limit = { Rights_Has = { Right=NOGov Lvl=2 } }
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOProcessing Lvl=2 } }
 				set_country_flag = AI_Reform_NOProcessing
@@ -59,7 +69,7 @@ AI_PrivilegeMain = {
 			}
 		}
 		else_if = {
-			limit = { Rights_NOGov3Has = yes }
+			limit = { Rights_Has = { Right=NOGov Lvl=3 } }
 			#set_country_flag = AI_Reform_NOObl # add connected low importance reform here
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOSeigneurial Lvl=2 } }
@@ -67,7 +77,7 @@ AI_PrivilegeMain = {
 			}
 		}
 		else_if = {
-			limit = { Rights_NOGov4Has = yes }
+			limit = { Rights_Has = { Right=NOGov Lvl=4 } }
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOProcessing Lvl=1 } }
 				set_country_flag = AI_Reform_NOProcessing
@@ -86,27 +96,26 @@ AI_PrivilegeMain = {
 			}
 		}
 		else_if = {
-			limit = { Rights_NOGov5Has = yes }
+			limit = { Rights_Has = { Right=NOGov Lvl=5 } }
 			#set_country_flag = AI_Reform_NOObl # add connected low importance reform here
 			set_country_flag = AI_Reform_NOAutonomy
 			set_country_flag = AI_Reform_BUCourts
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=2 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
-			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUCourts Lvl=2 } } }
-				set_country_flag = AI_Reform_BUCourts
+		}
+		if = {
+			limit = {
+				Rights_HasGreater = { Right=NOGov Lvl=4 }
+				Privilege_HasGreater = { Privilege=NODiplomacy Lvl=1 }
 			}
-			if = {
-				limit = { Privilege_HasGreater = { Privilege=NOAutonomy Lvl=3 } }
-				set_country_flag = AI_Reform_BUCourts
-			}
+			set_country_flag = AI_Reform_NODiplomacy
 		}
 	}
 	if = { limit = { has_country_flag = AI_Reform_NOObl }
 		if = {
-			limit = { Rights_NOObl2Has = yes }
+			limit = { Rights_Has = { Right=NOObl Lvl=2 } }
 			set_country_flag = AI_Reform_BUStructure
 		}
 	}
@@ -116,25 +125,47 @@ AI_PrivilegeMain = {
 	if = { limit = { has_country_flag = AI_Reform_NOSer }
 		if = {
 			limit = {
-				Rights_NOSer1Has = yes 
+				Rights_Has = { Right=NOSer Lvl=1 } 
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=1 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_NOSer3Has = yes 
+				Rights_Has = { Right=NOSer Lvl=3 } 
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=2 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 	}
 	if = { limit = { has_country_flag = AI_Reform_BGCom }
-		# no privilege requirements
+		if = {
+			limit = { Privilege_HasGreater = { Privilege=BGOligopolization Lvl=1 } }
+			set_country_flag = AI_Reform_BGOligopolization
+		}
+		if = {
+			limit = { Privilege_HasGreater = { Privilege=BGPatent Lvl=1 } }
+			set_country_flag = AI_Reform_BGPatent
+		}
+	}
+	# Burghers: once commerce rights allow it, keep lowering guilds and licensing
+	if = {
+		limit = {
+			Rights_HasGreater = { Right=BGCom Lvl=7 }
+			Privilege_HasGreater = { Privilege=BGGuild Lvl=1 }
+		}
+		set_country_flag = AI_Reform_BGGuild
+	}
+	if = {
+		limit = {
+			Rights_HasGreater = { Right=BGCom Lvl=5 }
+			Privilege_HasGreater = { Privilege=BGLicensing Lvl=1 }
+		}
+		set_country_flag = AI_Reform_BGLicensing
 	}
 	if = { limit = { has_country_flag = AI_Reform_BGGov }
 		#set_country_flag = AI_Reform_BUStructure
@@ -143,44 +174,44 @@ AI_PrivilegeMain = {
 	if = { limit = { has_country_flag = AI_Reform_BUTax }
 		if = {
 			limit = {
-				Rights_BUTax1Has = yes
+				Rights_Has = { Right=BUTax Lvl=1 }
 			}
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOAutonomy Lvl=5 } }
 				set_country_flag = AI_Reform_NOAutonomy
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUFarm Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUFarm Lvl=1 } }
 				set_country_flag = AI_Reform_BUFarm
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUTax2Has = yes
+				Rights_Has = { Right=BUTax Lvl=2 }
 			}
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOAutonomy Lvl=4 } }
 				set_country_flag = AI_Reform_NOAutonomy
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUCourts Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUCourts Lvl=2 } }
 				set_country_flag = AI_Reform_BUCourts
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUTax3Has = yes
+				Rights_Has = { Right=BUTax Lvl=3 }
 			}
 			if = {
 				limit = { Privilege_HasGreater = { Privilege=NOAutonomy Lvl=3 } }
 				set_country_flag = AI_Reform_NOAutonomy
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUCourts Lvl=3 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUCourts Lvl=3 } }
 				set_country_flag = AI_Reform_BUCourts
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=3 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=3 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
@@ -188,24 +219,24 @@ AI_PrivilegeMain = {
 	if = { limit = { has_country_flag = AI_Reform_BUDir }
 		if = {
 			limit = {
-				Rights_BUDir1Has = yes
+				Rights_Has = { Right=BUDir Lvl=1 }
 			}
 
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUFarm Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUFarm Lvl=2 } }
 				set_country_flag = AI_Reform_BUFarm
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=2 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUDir2Has = yes
+				Rights_Has = { Right=BUDir Lvl=2 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUHierarchy Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUHierarchy Lvl=1 } }
 				set_country_flag = AI_Reform_BUHierarchy
 			}
 		}
@@ -213,19 +244,19 @@ AI_PrivilegeMain = {
 	if = { limit = { has_country_flag = AI_Reform_BUInd }
 		if = {
 			limit = {
-				Rights_BUInd1Has = yes
+				Rights_Has = { Right=BUInd Lvl=1 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=1 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUInd2Has = yes
+				Rights_Has = { Right=BUInd Lvl=2 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUHierarchy Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUHierarchy Lvl=1 } }
 				set_country_flag = AI_Reform_BUHierarchy
 			}
 		}		
@@ -233,36 +264,146 @@ AI_PrivilegeMain = {
 	if = { limit = { has_country_flag = AI_Reform_BUSer }
 		if = {
 			limit = {
-				Rights_BUSer1Has = yes
+				Rights_Has = { Right=BUSer Lvl=1 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=1 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=1 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUSer2Has = yes
+				Rights_Has = { Right=BUSer Lvl=2 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=2 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=2 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
 		}
 		else_if = {
 			limit = {
-				Rights_BUSer3Has = yes
+				Rights_Has = { Right=BUSer Lvl=3 }
 			}
 			if = {
-				limit = { NOT = { Privilege_HasGreater = { Privilege=BUStructure Lvl=3 } } }
+				limit = { Privilege_NotHasGreater = { Privilege=BUStructure Lvl=3 } }
 				set_country_flag = AI_Reform_BUStructure
 			}
+		}
+	}
+	# Clergy: once hierarchy/obligation rights allow it, keep lowering immunity and attendance regardless of CL power
+	if = {
+		limit = {
+			Rights_HasGreater = { Right=CLHie Lvl=3 }
+			Privilege_HasGreater = { Privilege=CLImmunity Lvl=1 }
+		}
+		set_country_flag = AI_Reform_CLImmunity
+	}
+	else_if = {
+		limit = {
+			Rights_HasGreater = { Right=CLHie Lvl=2 }
+			Privilege_HasGreater = { Privilege=CLImmunity Lvl=2 }
+		}
+		set_country_flag = AI_Reform_CLImmunity
+	}
+	if = {
+		limit = {
+			Rights_HasGreater = { Right=CLHie Lvl=2 }
+			Rights_HasGreater = { Right=CLObl Lvl=2 }
+			Privilege_HasGreater = { Privilege=CLAttendance Lvl=2 }
+		}
+		set_country_flag = AI_Reform_CLAttendance
+	}
+	# Scientific Method: Monopoly on Learning blocks invention (lvl 2+) and spread/embrace (lvl 3)
+	if = {
+		limit = {
+			is_year = 1530
+			NOT = { has_institution = Scientific_Method }
+		}
+		if = { # already at lvl 2: push for lvl 1 to be able to invent it
+			limit = {
+				Privilege_Has = { Privilege=CLLearning Lvl=2 }
+			}
+			set_country_flag = AI_Reform_CLLearning
+		}
+		else_if = { # at lvl 3: only catch up to lvl 2 once aware of Scientific Method
+			limit = {
+				Privilege_Has = { Privilege=CLLearning Lvl=3 }
+				any_known_country = { has_institution = Scientific_Method }
+			}
+			set_country_flag = AI_Reform_CLLearning
 		}
 	}
 	if = { limit = { check_key = { lhs = Crpt_Reform value = 25 } }
 		set_country_flag = AI_Reform_BUExams
 		set_country_flag = AI_Reform_BUOversight
 		set_country_flag = AI_Reform_BUHire
+	}
+	# Court Titles: cut back when corruption is high
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					corruption = 45
+					Privilege_HasGreater = { Privilege=NOTitles Lvl=4 }
+				}
+				AND = {
+					corruption = 35
+					Privilege_HasGreater = { Privilege=NOTitles Lvl=3 }
+				}
+				AND = {
+					OR = {
+						corruption = 25
+						check_key = { lhs = Crpt_Reform value = 25 }
+					}
+					Privilege_HasGreater = { Privilege=NOTitles Lvl=2 }
+				}
+			}
+		}
+		set_country_flag = AI_Reform_NOTitles
+	}
+	# Academia: invention needs BGGuild < 2, BUExams >= 2, BUOversight >= 1 (and innovativeness 50)
+	if = {
+		limit = {
+			Inst_Can_Academia = yes
+			has_institution = Scientific_Method
+			NOT = { has_institution = Academia }
+			innovativeness = 40
+		}
+		if = {
+			limit = { Privilege_HasGreater = { Privilege=BGGuild Lvl=2 } }
+			set_country_flag = AI_Reform_BGGuild
+		}
+		if = {
+			limit = { Privilege_NotHasGreater = { Privilege=BUExams Lvl=2 } }
+			set_country_flag = AI_Reform_BUExams
+		}
+		if = {
+			limit = { Privilege_NotHasGreater = { Privilege=BUOversight Lvl=1 } }
+			set_country_flag = AI_Reform_BUOversight
+		}
+	}
+	# Prerequisites: Civil Examinations 2 needs Bureaucratic Hiring first
+	if = {
+		limit = {
+			has_country_flag = AI_Reform_BUExams
+			Privilege_Has = { Privilege=BUExams Lvl=1 }
+			Privilege_NotHasGreater = { Privilege=BUHire Lvl=1 }
+		}
+		set_country_flag = AI_Reform_BUHire
+	}
+	# Prerequisites: these need Bureaucratic Hierarchy first
+	if = {
+		limit = {
+			Privilege_NotHasGreater = { Privilege=BUHierarchy Lvl=1 }
+			OR = {
+				has_country_flag = AI_Reform_BUExams
+				has_country_flag = AI_Reform_BUOversight
+				has_country_flag = AI_Reform_BUTenure
+				has_country_flag = AI_Reform_BUPolitics
+				has_country_flag = AI_Reform_BURotate
+			}
+		}
+		set_country_flag = AI_Reform_BUHierarchy
 	}
 }
 
@@ -303,4 +444,14 @@ AI_Privilege_ResetGoals = {
 	clr_country_flag = AI_Reform_BGLicensing
 	clr_country_flag = AI_Reform_BGTaxE
 	clr_country_flag = AI_Reform_BGServiceE
+	clr_country_flag = AI_Reform_CLImmunity
+	clr_country_flag = AI_Reform_CLLearning
+	clr_country_flag = AI_Reform_CLAttendance
+	clr_country_flag = AI_Reform_CLBlasphemy
+	clr_country_flag = AI_Reform_CLOffice
+	clr_country_flag = AI_Reform_CLAppointments
+	clr_country_flag = AI_Reform_CLPilgrimage
+	clr_country_flag = AI_Reform_CLInquisition
+	clr_country_flag = AI_Reform_CLTaxE
+	clr_country_flag = AI_Reform_CLServiceE
 }

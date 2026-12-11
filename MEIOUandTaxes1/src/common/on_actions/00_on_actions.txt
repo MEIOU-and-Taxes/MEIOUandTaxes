@@ -29,6 +29,12 @@ on_startup = {
 			country_event = { ### Apply Pass system
 				id = POP_StartInit.001
 			}
+			every_country = {
+				limit = { ai = no }
+				set_country_flag = Automatic_Invest
+				set_country_flag = invest_every_3
+				set_key = { lhs = Ai_Invest_Budget value = 20 }
+			}
 			set_global_flag = Global_Pass_Set
 		}
 	}
@@ -893,6 +899,27 @@ on_war_won = {
 	}
 	clr_country_flag = steppe_declined_tributary
 	vassal_type_tracking_effect = yes
+	# Nanboku-cho: a clan other than the Shogun beat the Southern Court; japan.73 ends the split if JAP is gone
+	if = {
+		limit = {
+			has_global_flag = nanbokucho
+			FROM = { tag = JAP }
+			NOT = { tag = JAP }
+			NOT = { tag = event_target:japanese_shogun }
+		}
+		set_country_flag = nbc_won_war # war-flavoured desc in japan.73
+		country_event = { id = japan.73 days = 1 }
+	}
+	# Nanboku-cho: a clan other than JAP beat the Shogun; japan.74 ends the split if the Shogun is gone
+	if = {
+		limit = {
+			has_global_flag = nanbokucho
+			FROM = { tag = event_target:japanese_shogun }
+			NOT = { tag = JAP }
+			exists = JAP
+		}
+		JAP = { country_event = { id = japan.74 days = 1 } }
+	}
 	events = {
 		japan.3						# Shogunate is victorious
 		japan.4						# Emperor is victorious
@@ -1444,7 +1471,6 @@ on_monarch_death = {
 	events = {
 		Horde_Collapse.10	# Horde puppet master dead
 		Horde_Collapse.14	# Horde great khan dead
-		japan.15			# Underage Shogun
 		japan.24			# Adopting accurate name
 		japan.25			# Losing Kanrei position
 		flavor_anj.1
@@ -1539,6 +1565,23 @@ on_monarch_death = {
 on_new_monarch = {
 	country_event = { id = PTM_Politics.007 } # Ruler Calc for Exec Auth
 	country_event = { id = PTM_Politics.005 } # Ruler Alignment for Factions
+	# Dragon Throne: a new dynasty on the Chinese throne, princes of the old house rise in revolt
+	if = {
+		limit = {
+			has_new_dynasty = yes
+			has_country_flag = China_Claim
+		}
+		every_subject_country = {
+			limit = {
+				is_subject_of_type = warlord
+				has_country_flag = imperial_appenage
+				NOT = { dynasty = ROOT }
+			}
+			country_event = { id = tianxia.140 days = 30 }
+		}
+		# The new dynasty may compile the history of its predecessor (compile_dynastic_history)
+		clr_country_flag = compiled_dynastic_history
+	}
 	if = {
 		limit = {
 			has_consort_regency = no
@@ -2247,6 +2290,23 @@ on_native_change_government = {
 # seems to not support Scopes or is not triggered by diplomatic action (perhaps only triggered by inheritance)
 on_integrate = {
 	log = "OnAction:[GetYear]:[Root.GetName] integrated [From.GetName]:on_integrate"
+	# Nanboku-cho: one of the two courts was integrated; end the split (same as on_annexed)
+	if = {
+		limit = {
+			has_global_flag = nanbokucho
+			FROM = { tag = JAP }
+		}
+		clr_country_flag = nbc_won_war
+		country_event = { id = japan.73 days = 1 }
+	}
+	else_if = {
+		limit = {
+			has_global_flag = nanbokucho
+			FROM = { tag = event_target:japanese_shogun }
+			exists = JAP
+		}
+		JAP = { country_event = { id = japan.74 days = 1 } }
+	}
 	if = {
 		limit = { FROM = { has_country_flag = Holds_Urbs_Mundi } }
 		FROM = { clr_country_flag = Holds_Urbs_Mundi }
@@ -2267,11 +2327,22 @@ on_integrate = {
 # FROM is the nation being annexed, ROOT is the annexing country
 # Also triggered by diplomatic actions annexationaction and also integrationaction
 on_annexed = {
+	# Nanboku-cho: one of the two courts was annexed; end the split (japan.73 if JAP is gone, japan.74 if the Shogun is gone)
 	if = {
 		limit = {
-			has_country_flag = China_Rebel
+			has_global_flag = nanbokucho
+			FROM = { tag = JAP }
 		}
-		country_event = { id = red_turban.24 }
+		clr_country_flag = nbc_won_war
+		country_event = { id = japan.73 days = 1 }
+	}
+	else_if = {
+		limit = {
+			has_global_flag = nanbokucho
+			FROM = { tag = event_target:japanese_shogun }
+			exists = JAP
+		}
+		JAP = { country_event = { id = japan.74 days = 1 } }
 	}
 	FROM = {
 		clr_country_flag = POP_Init
@@ -2348,43 +2419,7 @@ on_adm_development = {
 			owner = { ai = no }
 		}
 		owner = {
-			change_key = { lhs = Class_Layer value = 1 }
-
-			if = {
-				limit = {
-					OR = {
-						check_key = { lhs = Class_Layer value = 5 }
-						
-						AND = {
-							NOT = {
-								has_country_flag = UI_Tooltip_On
-							}
-							
-							check_key = { lhs = Class_Layer value = 4 }
-						}
-					}
-				}
-				set_key = { lhs = Class_Layer value = 0 }
-			}
-
-			every_owned_province = {
-				limit = {
-					isValidEmpty = yes
-				}
-				set_key = { lhs = Class_Layer which = PREV }
-			}
-			save_event_target_as = Plague
-			every_known_country = {
-				limit = {
-					isValidCountry = yes
-				}
-				every_owned_province = {
-					limit = {
-						isValidEmpty = yes
-					}
-					set_key = { lhs = Class_Layer which = event_target:Plague }
-				}
-			}
+			Prov_CycleClassLayer = yes
 		}
 	}
 }
@@ -2394,23 +2429,7 @@ on_dip_development = {
 	if = { limit = { base_production = 0 }
 		add_base_production = -1
 	}
-	if = {
-		limit = {
-			owner = { ai = no NOT = { has_country_flag = UI_Freeze } }
-		}
-		if = {
-			limit = {
-				OR = {
-					has_province_flag = Pin_Show
-					has_province_flag = UI_Select
-				}
-			}
-			Pow_UI_R = yes
-		} 
-		else = {
-			Pow_UI = yes
-		}
-	}
+	Prov_ToggleSelection = yes
 }
 
 # province #not used
@@ -2419,23 +2438,7 @@ on_mil_development = {
 		add_base_manpower = -1
 	}
 
-	if = {
-		limit = {
-			owner = { ai = no NOT = { has_country_flag = UI_Freeze } }
-		}
-		if = {
-			limit = {
-				OR = {
-					has_province_flag = Pin_Show
-					has_province_flag = UI_Select
-				}
-			}
-			Pow_UI_R = yes
-		}
-		else = {
-			Pow_UI = yes
-		}
-	}
+	Prov_ToggleSelection = yes
 }
 
 on_overextension_pulse = {
@@ -2471,6 +2474,7 @@ on_yearly_pulse = {
 		flavor_hyw.19
 		SYS_Colony.005
 		SYS_Colony.006
+		Plague_Spawner.14	# Salmonella timer on Old World settlement of Central America
 	}
 	if = {
 		limit = {
@@ -2574,6 +2578,157 @@ on_yearly_pulse_4 = {
 			}
 		}
 		remove_country_modifier = polish_hussars
+	}
+	# Urianqad: once independent, offer the free Jurchen tribes to become its tributaries (red_turban.35)
+	if = {
+		limit = {
+			tag = MXI
+			is_subject = no
+			NOT = { is_year = 1400 }
+			NOT = { has_country_flag = mxi_jurchen_tribute_offered }
+		}
+		set_country_flag = mxi_jurchen_tribute_offered
+		every_country = {
+			limit = {
+				culture_group = jurchen_group
+				isValidCountry = yes
+				is_free_or_tributary_trigger = yes
+				NOT = { tag = MXI }
+				# Same exclusions as the spawn offer in MEC-Yuan (Yuan_Degenerate)
+				NOT = { tag = MGH }
+				NOT = { tag = CHG }
+				NOT = { tag = TIM }
+				NOT = { tag = GGK }
+				NOT = { tag = SYG }
+				NOT = { tag = JOL }
+			}
+			country_event = { id = red_turban.35 days = 1 }
+		}
+	}
+	# Nanboku-cho: weigh both courts' camps (court + its Japanese vassals, bigger clans count more)
+	# nbc_south/nbc_north (+ _m with a margin) live on JAP; read by the support_*_court AI and used for the civil war CB below
+	if = {
+		limit = {
+			tag = JAP
+			has_global_flag = nanbokucho
+		}
+		set_variable = { which = nbc_south value = 0 }
+		set_variable = { which = nbc_north value = 0 }
+		every_country = {
+			limit = {
+				culture_group = japanese_g
+				OR = {
+					tag = JAP
+					is_subject_of = JAP
+				}
+			}
+			JAP = { change_variable = { which = nbc_south value = 1 } }
+			if = {
+				limit = { num_of_cities = 3 }
+				JAP = { change_variable = { which = nbc_south value = 1 } }
+			}
+			if = {
+				limit = { num_of_cities = 6 }
+				JAP = { change_variable = { which = nbc_south value = 1 } }
+			}
+		}
+		event_target:japanese_shogun = {
+			every_country = {
+				limit = {
+					culture_group = japanese_g
+					OR = {
+						tag = PREV
+						is_subject_of = PREV
+					}
+				}
+				JAP = { change_variable = { which = nbc_north value = 1 } }
+				if = {
+					limit = { num_of_cities = 3 }
+					JAP = { change_variable = { which = nbc_north value = 1 } }
+				}
+				if = {
+					limit = { num_of_cities = 6 }
+					JAP = { change_variable = { which = nbc_north value = 1 } }
+				}
+			}
+		}
+		set_variable = { which = nbc_south_m which = nbc_south }
+		change_variable = { which = nbc_south_m value = 4 }
+		set_variable = { which = nbc_north_m which = nbc_north }
+		change_variable = { which = nbc_north_m value = 4 }
+		# The clearly stronger court gets a civil war CB against the other (every 5 years at most), so the split gets fought out (japan.3/japan.4)
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_global_flag = nanbokucho_cb }
+					had_global_flag = { flag = nanbokucho_cb days = 1825 }
+				}
+				is_subject = no
+				event_target:japanese_shogun = {
+					exists = yes
+					is_subject = no
+					NOT = { tag = JAP }
+				}
+			}
+			if = {
+				limit = { check_variable = { which = nbc_south which = nbc_north_m } }
+				clr_global_flag = nanbokucho_cb
+				set_global_flag = nanbokucho_cb
+				event_target:japanese_shogun = {
+					JAP = {
+						add_casus_belli = {
+							target = PREV
+							type = cb_civil_war
+							months = 60
+						}
+					}
+				}
+			}
+			else_if = {
+				limit = { check_variable = { which = nbc_north which = nbc_south_m } }
+				clr_global_flag = nanbokucho_cb
+				set_global_flag = nanbokucho_cb
+				event_target:japanese_shogun = {
+					add_casus_belli = {
+						target = JAP
+						type = cb_civil_war
+						months = 60
+					}
+				}
+			}
+		}
+	}
+	# Nanboku-cho: drop a stale nbc_won_war (set in on_war_won when the beaten JAP survived, so japan.73 never fired)
+	if = {
+		limit = { had_country_flag = { flag = nbc_won_war days = 30 } }
+		clr_country_flag = nbc_won_war
+	}
+	# Nanboku-cho fallback: one court is gone by a path the war/annex hooks missed (rebels, lost as a war participant, survived the lost war and died later...)
+	if = {
+		limit = {
+			has_global_flag = nanbokucho
+			NOT = { exists = JAP }
+			OR = {
+				AND = {
+					tag = event_target:japanese_shogun
+					exists = yes
+				}
+				AND = {
+					NOT = { event_target:japanese_shogun = { exists = yes } }
+					any_owned_province = { has_province_modifier = emperors_palace }
+				}
+			}
+		}
+		clr_country_flag = nbc_won_war
+		country_event = { id = japan.73 days = 1 }
+	}
+	else_if = {
+		limit = {
+			tag = JAP
+			has_global_flag = nanbokucho
+			NOT = { event_target:japanese_shogun = { exists = yes } }
+		}
+		country_event = { id = japan.74 days = 1 }
 	}
 }
 on_yearly_pulse_5 = {
@@ -2854,7 +3009,6 @@ on_bi_yearly_pulse_5 = {
 on_thri_yearly_pulse = {
 	events = {
 		#POP_Census.116 # edu system
-		mec_coal_events.0	#AI system to open coal slots, no need to fire this often
 		POP_Prod.10
 	}
 }
@@ -3069,7 +3223,7 @@ on_five_year_pulse_4 = {
 		country_event = { id = mission_event.999 } #flavour from missions the AI can't complete
 	}
 	events = {
-		#slots.1 
+		slots.1 
 		colonial_nation.201 #Brazil
 		colonial_nation.202 #Canada
 		colonial_nation.203 #La Plata
@@ -3081,10 +3235,7 @@ on_five_year_pulse_4 = {
 		colonial_nation.209 #Colombia
 		colonial_nation.210 #Peru
 		#colonial_nation.211 #Mexico
-	}
-	random_events = {
-		50 = AI_Budget.11
-		50 = 0
+		AI_Budget.11
 	}
 	if = {
 		limit = { western_christian = yes NOT = { has_country_flag = DG_Lutheran_Spread } is_religion_enabled = protestant NOT = { religion_years = { protestant = 25 } } }
@@ -3310,7 +3461,10 @@ on_province_culture_changed = {
 # THIS = Province, FROM = Country who Propogated
 # WORKS EXACTLY AS ADVERTISED. AAAAAAAAAAAAAAA - Inimicus
 on_convert_by_trade_policy = {
-	province_event = { id = DG_Convert.009 days = 5 }
+	#Somehow save Trade Policy actor religion
+	export_to_key = { lhs = DG_Tmp1 value = religion who = FROM }
+	# Is it even necessary to use an event? cant we just go into an effect straight away?
+	province_event = { id = DG_Convert.009 }
 }
 
 # province
@@ -3529,7 +3683,7 @@ on_province_owner_change = {
 		DG_Convert.013
 		DG_Convert.003
 		SYS_Colony.001
-		DG_Convert.012
+		#DG_Convert.012 # To be investigated. Conversion by sword should be connected to a priv.
 		DG_Convert.014
 	}
 }
@@ -3849,18 +4003,20 @@ on_dependency_gained = {
 	FROM = { 
 		if = { limit = { OR = { is_subject_of_type = personal_union is_subject_of_type = personal_union_limited } }
 			every_subject_country = { limit = { OR = { is_subject_of_type = permanent_union is_subject_of_type = permanent_union_limited } }
+				set_country_flag = transfer_permanent_union_to_new_overlord
+			}
+			every_country = { limit = { has_country_flag = transfer_permanent_union_to_new_overlord } #don't free subjects while iterating the subject list
+				clr_country_flag = transfer_permanent_union_to_new_overlord
 				grant_independence_effect = yes ROOT = { create_subject = { subject_type = permanent_union_limited 	subject = PREV  } }
 			}
-			every_country = { #vanilla bug - not sure if it needs to be two sided tbh
+			every_country = { #vanilla bug - junior partner keeps its royal marriages; break each existing one once (breaking twice / breaking non-existing marriages is suspected of crashing the game)
 				limit = {
 					NOT = {
 						tag = ROOT
 					}
+					marriage_with = PREV
 				}
 				break_marriage = PREV
-				PREV = {
-					break_marriage = PREV
-				}
 			}
 		}
 	}
@@ -4142,6 +4298,7 @@ on_change_revolution_target = {
 # this = curia controller (enactor of the bull)
 on_golden_bull_enacted = {
 	set_country_flag = enacted_golden_bull
+	DG_GoldenBull_CuriaDistribution = yes
 	country_event = {
 		id = DG_GoldenBulls.001
 		days = 5
@@ -4292,6 +4449,23 @@ on_capital_moved = {
 		country_event = { 
 			id = capital_city.001 #Event looking for a new capital city on loss of the previous capital, allowing for a change without the cost
 		}
+	}
+
+	# Dragon Throne: moving the imperial capital renames the old and new seats (Nanjing/Beijing etc.)
+	if = {
+		limit = {
+			owner = { has_country_flag = China_Claim }
+			FROM = {
+				owner = { owns = ROOT }
+				OR = {
+					superregion = north_china_superregion
+					superregion = east_china_superregion
+					superregion = southwest_china_superregion
+					liaoning_trigger = yes
+				}
+			}
+		}
+		FROM = { province_event = { id = tianxia.110 } }
 	}
 
 	#province_event = {
