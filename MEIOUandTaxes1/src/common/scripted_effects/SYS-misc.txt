@@ -10425,6 +10425,10 @@ POP_GetLandTerrains = {
 }
 
 POP_GetLandTerrainsCE = {
+	# Reset all parts
+	set_key = { lhs = CE_Innate value = 0 }
+	set_key = { lhs = CE_Rugged value = 0 }
+	set_key = { lhs = CE_Desert value = 0 }
 	# Store key values in province
 	[[Innate]
 		set_key = { lhs = CE_Innate value = $Innate$ } # role of innate things (swamps, etc)
@@ -10457,10 +10461,19 @@ POP_GetLandTerrainsCE = {
 			}
 			set_key = { lhs = CE_Tmp0 value = 3 }
 		}
-		change_key = { lhs = CE_Forest which = CE_Tmp0 }
-	}	
+		else = { # Quadratic instead of linear
+			multiply_key = { lhs = CE_Tmp0 which = CE_Tmp0 }
+			divide_key = { lhs = CE_Tmp0 value = 3 }
+		}
+		set_key = { lhs = CE_Forest which = CE_Tmp0 }
+	}
 	[[Forest]
-		change_key = { lhs = CE_Forest value = $Forest$ } # Role of fixed forest penalty
+		if = { # Innate forest penalty of the terrain acts as a floor
+			limit = {
+				NOT = { check_key = { lhs = CE_Forest value = $Forest$ } }
+			}
+			set_key = { lhs = CE_Forest value = $Forest$ }
+		}
 	]
 	if = { # Ancient Pass benefits
 		limit = {
