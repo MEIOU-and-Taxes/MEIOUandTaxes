@@ -168,6 +168,7 @@ Refresh to read game.log again.
                     color = None
                 else:
                     btn = Button(pos, slot, None, *colors["l"])
+                btn.set_active(False)
                 btn.on_clicked(partial(plot_new, title=graphs[slot][0], graph=graphs[slot][1]))
                 pages[pi][ri][si] = (btn, pos)  # type:ignore
                 done.add(slot)
@@ -187,12 +188,14 @@ Refresh to read game.log again.
         for row in pages[cur_page - 1]:
             for slot in row:
                 if slot:
+                    slot[0].set_active(False)  # type:ignore
                     slot[1].set_visible(False)  # type:ignore
         cur_page = i
         for row in pages[cur_page - 1]:
             for slot in row:
                 if slot:
-                    slot[1].set_visible(True)
+                    slot[0].set_active(True)  # type:ignore
+                    slot[1].set_visible(True)  # type:ignore
         plt.draw()
 
     load_page(1)
@@ -220,11 +223,13 @@ Refresh to read game.log again.
     reload_button.on_clicked(reload_log)
 
     def backup_log(_):
-        last_log_num = int(logs[-1][5:-4])
+        global logs, data
+        last_log_num = int(logs[-1][5:-4]) if logs else 0
         try:
             os.rename("game.log", f"game_{last_log_num + 1}.log")
         except FileNotFoundError:
             pass
+        logs, data = read_all_logs()
         menu()
 
     backup_button = Button(plt.axes((0.25, 0.9375, 0.1, 0.05)), "Backup game.log", None, *reversed(colors["r"]))
