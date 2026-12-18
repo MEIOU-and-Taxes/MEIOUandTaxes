@@ -4286,6 +4286,8 @@ TN_SetTradeIncome = {
 						multiply_key = { lhs = Public_Tmp1 value = 2.5 }
 					}
 
+                    set_key = { lhs = SF_IncomeTradeValue value = 0 }
+                    set_key = { lhs = NM_IncomeTradeValue value = 0 }
                     set_key = { lhs = RE_IncomeTradeValue which = Public_Tmp1 }
                     set_key = { lhs = NO_IncomeTradeValue which = Public_Tmp1 }
                     set_key = { lhs = BG_IncomeTradeValue which = Public_Tmp1 }
@@ -4673,12 +4675,18 @@ TN_SetIncome = {
     change_key = { lhs = BG_Income which = BG_IncomePrp }
     change_key = { lhs = CL_Income which = CL_IncomePrp }
 
-    # To prevent leak, when no city, move RE share to SF and BG share to Nobles
+    # To prevent leak, when no city/residents, move RE share to SF (or NO if there are no SF) and BG share to Nobles
     if = {
         limit = {
             NOT = { has_province_flag = City_Present }
         }
-        change_key = { lhs = SF_IncomeTradeValue which = RE_IncomeTradeValue }
+        if = {
+            limit = { check_key = { lhs = SF_Total value = 0.001 } }
+            change_key = { lhs = SF_IncomeTradeValue which = RE_IncomeTradeValue }
+        }
+        else = {
+            change_key = { lhs = NO_IncomeTradeValue which = RE_IncomeTradeValue }
+        }
         change_key = { lhs = NO_IncomeTradeValue which = BG_IncomeTradeValue }
         set_key = { lhs = RE_IncomeTradeValue value = 0 }
         set_key = { lhs = BG_IncomeTradeValue value = 0 }
@@ -4747,11 +4755,17 @@ TN_SetIncome = {
 		}
 	
 	# Trade Company Dividends
-    if = { # Without City...
+    if = { # Without City aka no Residents
         limit = {
             NOT = { has_province_flag = City_Present }
         }
-        change_key = { lhs = SF_TCDividend which = RE_TCDividend }
+        if = {
+            limit = { check_key = { lhs = SF_Total value = 0.001 } }
+            change_key = { lhs = SF_TCDividend which = RE_TCDividend }
+        }
+        else = {
+            change_key = { lhs = NO_TCDividend which = RE_TCDividend }
+        }
         change_key = { lhs = NO_TCDividend which = BG_TCDividend }
         set_key = { lhs = RE_TCDividend value = 0 }
         set_key = { lhs = BG_TCDividend value = 0 }
