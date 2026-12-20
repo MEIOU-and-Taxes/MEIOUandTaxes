@@ -10,6 +10,12 @@ Inst_DoInstitution = {
 		clr_province_flag = Inst_Progress_$name$_0.4
 		clr_province_flag = Inst_Progress_$name$_0.2
 		clr_province_flag = Inst_Progress_$name$_0.1
+		[[scale] 
+		clr_province_flag = Inst_Scale_$scale$_8
+		clr_province_flag = Inst_Scale_$scale$_4
+		clr_province_flag = Inst_Scale_$scale$_2
+		clr_province_flag = Inst_Scale_$scale$_1
+		]
 	}
 
 	if = {
@@ -25,6 +31,16 @@ Inst_DoInstitution = {
 			}
 			#Inst_DoFlagCheckAll = yes
 			Inst_DoInstitution_Pre_$pre$ = yes 
+		}
+		]
+
+		[[scale] 
+		every_province = {
+			limit = {
+				isValidProv = yes
+				Inst_Can_$scale$_Scale = yes
+			}
+			Inst_DoInstitution_Scale_$scale$ = yes 
 		}
 		]
 
@@ -60,6 +76,52 @@ Inst_DoInstitution = {
 			}
 		}
 	}
+}
+
+# Province scope, called by Inst_DoInstitution through the scale parameter
+# Spread scale: (1 - clan power)^2, doubled if the owner has embraced Legalism, max 1
+# The reduction (1 - scale) is stored in sixteenths as flags, read by embracement_speed in common/institutions
+# No flags = full speed, so it is only called where Inst_Can_Columbian_Exchange_Scale is true
+Inst_DoInstitution_Scale_Columbian_Exchange = {
+	set_key = { lhs = Tmp_0 value = 100 }
+	subtract_key = { lhs = Tmp_0 which = Prov_TRPow }
+	multiply_key = { lhs = Tmp_0 value = 0.01 }
+	multiply_key = { lhs = Tmp_0 which = Tmp_0 }
+	if = {
+		limit = { owner = { has_institution = Legalism } }
+		multiply_key = { lhs = Tmp_0 value = 2 }
+	}
+
+	# reduction in sixteenths, plus 0.5 for rounding, max 15 so that 1/16 always remains
+	multiply_key = { lhs = Tmp_0 value = -16 }
+	change_key = { lhs = Tmp_0 value = 16.5 }
+	if = {
+		limit = { check_key = { lhs = Tmp_0 value = 15 } }
+		set_key = { lhs = Tmp_0 value = 15 }
+	}
+
+	if = {
+		limit = { check_key = { lhs = Tmp_0 value = 8 } }
+		subtract_key = { lhs = Tmp_0 value = 8 }
+		set_province_flag = Inst_Scale_Columbian_Exchange_8
+	}
+	if = {
+		limit = { check_key = { lhs = Tmp_0 value = 4 } }
+		subtract_key = { lhs = Tmp_0 value = 4 }
+		set_province_flag = Inst_Scale_Columbian_Exchange_4
+	}
+	if = {
+		limit = { check_key = { lhs = Tmp_0 value = 2 } }
+		subtract_key = { lhs = Tmp_0 value = 2 }
+		set_province_flag = Inst_Scale_Columbian_Exchange_2
+	}
+	if = {
+		limit = { check_key = { lhs = Tmp_0 value = 1 } }
+		subtract_key = { lhs = Tmp_0 value = 1 }
+		set_province_flag = Inst_Scale_Columbian_Exchange_1
+	}
+
+	set_key = { lhs = Tmp_0 value = 0 }
 }
 
 #Inst_DoInstitution_Pre_Global_Trade = {
