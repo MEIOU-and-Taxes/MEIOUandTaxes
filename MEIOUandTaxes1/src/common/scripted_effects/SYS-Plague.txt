@@ -150,27 +150,24 @@ Plague_InitSystem = {
                     change_key = { lhs = Plague_SpawnChance0 value = 1 } 
                 }
             }
-            if = { # smallpox was exogenous in Africa. Smallpox more in cold places.
+            if = { # smallpox: slightly more in cold places. 6 at 5 degrees or less, down to 3 at 25 or more
                 limit = {
-                    NOT = { continent = africa }
-                    NOT = { check_key = { lhs = Land_AvgTemp value = 12 } }
+                    OR = {
+                        NOT = { continent = africa } # north Africa is in the mena continent
+                        superregion = west_africa_superregion
+                    }
+                    NOT = { superregion = australia_superregion } # no smallpox in Australia and the Pacific before the Europeans
                 }
+                set_key = { lhs = Plague_SpawnChance1 which = Land_AvgTemp }
+                multiply_key = { lhs = Plague_SpawnChance1 value = -0.15 }
+                change_key = { lhs = Plague_SpawnChance1 value = 6.75 }
                 if = {
-                    limit = {
-                        NOT = { check_key = { lhs = Land_AvgTemp value = 10 } }
-                    }
-                    if = {
-                        limit = {
-                            NOT = { check_key = { lhs = Land_AvgTemp value = 8 } }
-                        }
-                        change_key = { lhs = Plague_SpawnChance1 value = 3 }
-                    }
-                    else = { 
-                        change_key = { lhs = Plague_SpawnChance1 value = 2 }
-                    }
+                    limit = { check_key = { lhs = Plague_SpawnChance1 value = 6 } }
+                    set_key = { lhs = Plague_SpawnChance1 value = 6 }
                 }
-                else = { 
-                    change_key = { lhs = Plague_SpawnChance1 value = 1 } 
+                else_if = {
+                    limit = { NOT = { check_key = { lhs = Plague_SpawnChance1 value = 3 } } }
+                    set_key = { lhs = Plague_SpawnChance1 value = 3 }
                 }
             }
             if = { # Typhus 
@@ -645,6 +642,18 @@ Plague_InitSystem = {
                 }
                 set_key = { lhs = Plague_Resistance0 value = 40 } # north africa was hit by black death
             }
+            if = {
+                limit = {
+                    superregion = west_africa_superregion
+                }
+                set_key = { lhs = Plague_Resistance1 value = 70 } # smallpox was already known in west africa
+            }
+            if = {
+                limit = {
+                    superregion = east_africa_superregion
+                }
+                set_key = { lhs = Plague_Resistance1 value = 55 } # some contact with smallpox through the Indian Ocean trade
+            }
         }
         else_if = { # chained with Africa so the generic block below does not overwrite Africa
             limit = {
@@ -845,23 +854,7 @@ Plague_Spawn_Malaria = {
         }
     }
 }
-Plague_Clean = {
-	clr_province_flag = Plague$Type$
-    clr_province_flag = max_death$Type$
-    clr_province_flag = PlagueSpawner
-    clr_province_flag = PlagueTN$Type$
-    clr_province_flag = PlagueTNM$Type$
-    clr_province_flag = PlagueSpread$Type$ # otherwise left set forever and the province can never spread this disease again
-    clr_province_flag = PlagueCD$Type$
-	set_key = { lhs = Plague_Susceptible$Type$ value = 0 }
-	set_key = { lhs = Plague_Infected$Type$ value = 0 }
-	#set_key = { lhs = Plague_RemovedChange$Type$ value = 0 }
-	#set_key = { lhs = Plague_DeadChange$Type$ value = 0 }
-	#set_key = { lhs = Plague_DeadRawChange$Type$ value = 0 }
-    remove_province_modifier = Plague_mod$Type$
-    remove_province_modifier = Plague_mod_m$Type$
-    remove_province_modifier = Plague_mod_s$Type$
-    remove_province_modifier = Plague_Spawn$Type$
+Plague_CountWave = { # called by Plague_Clean and Plague_Clean_Malaria
     if = { # Americas: count survived waves, after three the province adapts (see Immunity_Calc)
         limit = {
             OR = {
@@ -882,6 +875,25 @@ Plague_Clean = {
             set_province_flag = PlagueOnce$Type$
         }
     }
+}
+Plague_Clean = {
+	clr_province_flag = Plague$Type$
+    clr_province_flag = max_death$Type$
+    clr_province_flag = PlagueSpawner
+    clr_province_flag = PlagueTN$Type$
+    clr_province_flag = PlagueTNM$Type$
+    clr_province_flag = PlagueSpread$Type$ # otherwise left set forever and the province can never spread this disease again
+    clr_province_flag = PlagueCD$Type$
+	set_key = { lhs = Plague_Susceptible$Type$ value = 0 }
+	set_key = { lhs = Plague_Infected$Type$ value = 0 }
+	#set_key = { lhs = Plague_RemovedChange$Type$ value = 0 }
+	#set_key = { lhs = Plague_DeadChange$Type$ value = 0 }
+	#set_key = { lhs = Plague_DeadRawChange$Type$ value = 0 }
+    remove_province_modifier = Plague_mod$Type$
+    remove_province_modifier = Plague_mod_m$Type$
+    remove_province_modifier = Plague_mod_s$Type$
+    remove_province_modifier = Plague_Spawn$Type$
+    Plague_CountWave = { Type=$Type$ }
     Plague_ClearSharedFlag = yes
     add_province_modifier = {
         name = Plague_Passed$Type$
@@ -910,6 +922,7 @@ Plague_Clean_Malaria = {
         America_Malaria_Calculator = yes
         set_province_flag = mosquitos
     }
+    Plague_CountWave = { Type=$Type$ }
     clr_province_flag = Plague$Type$
     clr_province_flag = max_death$Type$
     clr_province_flag = PlagueSpawner
@@ -2838,29 +2851,29 @@ Immunity_Calc = { # called for 25% of the provinces each year
                 has_province_flag = PlagueAdapted$Type$
             }
         }
-        random_list = {
-            40 = {
-                if = {
-                    limit = {
-                        check_key = { lhs = Plague_Resistance$Type$ value = 46 }
-                    }
-                    subtract_key = { lhs = Plague_Resistance$Type$ value = 1 }
-                }
+        if = {
+            limit = {
+                check_key = { lhs = Plague_Resistance$Type$ value = 46.2 }
             }
-            60 = {
-            }
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 1.2 } # keep below the American values
         }
     }
-    else_if = { # Americas: new generations lose the immunity quickly, slower after the second wave
+    else_if = { # Americas: children are born without immunity, so it is gone within a generation, slower after the second wave
         limit = {
-            check_key = { lhs = Plague_Resistance$Type$ value = 5 }
+            check_key = { lhs = Plague_Resistance$Type$ value = 1.6 }
         }
         if = {
             limit = { has_province_flag = PlagueTwice$Type$ }
-            subtract_key = { lhs = Plague_Resistance$Type$ value = 2 }
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 6 }
         }
         else = {
-            subtract_key = { lhs = Plague_Resistance$Type$ value = 3 }
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 9 }
+        }
+        if = { # 1.5 = no immunity, same minimum as in Plague_Init
+            limit = {
+                NOT = { check_key = { lhs = Plague_Resistance$Type$ value = 1.5 } }
+            }
+            set_key = { lhs = Plague_Resistance$Type$ value = 1.5 }
         }
     }
 }
