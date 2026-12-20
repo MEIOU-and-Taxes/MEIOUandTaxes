@@ -862,6 +862,26 @@ Plague_Clean = {
     remove_province_modifier = Plague_mod_m$Type$
     remove_province_modifier = Plague_mod_s$Type$
     remove_province_modifier = Plague_Spawn$Type$
+    if = { # Americas: count survived waves, after three the province adapts (see Immunity_Calc)
+        limit = {
+            OR = {
+                continent = north_america
+                continent = south_america
+            }
+            check_key = { lhs = Plague_Dead$Type$ value = 2 } # ignore failed outbreaks
+        }
+        if = {
+            limit = { has_province_flag = PlagueTwice$Type$ }
+            set_province_flag = PlagueAdapted$Type$
+        }
+        else_if = {
+            limit = { has_province_flag = PlagueOnce$Type$ }
+            set_province_flag = PlagueTwice$Type$
+        }
+        else = {
+            set_province_flag = PlagueOnce$Type$
+        }
+    }
     Plague_ClearSharedFlag = yes
     add_province_modifier = {
         name = Plague_Passed$Type$
@@ -1280,7 +1300,7 @@ Plague_Tick = {
             limit = {
                 has_province_flag = Plague1
             }
-            Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.38 ImmunityGain=1 } # Smallpox
+            Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.45 ImmunityGain=1 } # Smallpox
         }
         if = {
             limit = {
@@ -2805,33 +2825,42 @@ America_Malaria_Calculator = {
         }
     }
 }
-Immunity_Calc = { 
-    random_list = {
-        90 = {
-            if = {
-                limit = {
-                    check_key = { lhs = Plague_Resistance$Type$ value = 2 }
+Immunity_Calc = { # called for 25% of the provinces each year
+    if = { # Old World and adapted American provinces: endemic, immunity fades slowly and stops at 45
+        limit = {
+            OR = {
+                NOT = {
+                    OR = {
+                        continent = north_america
+                        continent = south_america
+                    }
                 }
-                subtract_key = { lhs = Plague_Resistance$Type$ value = 1 }
+                has_province_flag = PlagueAdapted$Type$
             }
         }
-        5 = { 
-            if = {
-                limit = {
-                    check_key = { lhs = Plague_Resistance$Type$ value = 6 }
-                }                
-                subtract_key = { lhs = Plague_Resistance$Type$ value = 4 }
-            }
-        }
-        1 = {
-            if = {
-                limit = {
-                    check_key = { lhs = Plague_Resistance$Type$ value = 11 }
+        random_list = {
+            40 = {
+                if = {
+                    limit = {
+                        check_key = { lhs = Plague_Resistance$Type$ value = 46 }
+                    }
+                    subtract_key = { lhs = Plague_Resistance$Type$ value = 1 }
                 }
-                subtract_key = { lhs = Plague_Resistance$Type$ value = 8 }
+            }
+            60 = {
             }
         }
-        1 = {
+    }
+    else_if = { # Americas: new generations lose the immunity quickly, slower after the second wave
+        limit = {
+            check_key = { lhs = Plague_Resistance$Type$ value = 5 }
+        }
+        if = {
+            limit = { has_province_flag = PlagueTwice$Type$ }
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 2 }
+        }
+        else = {
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 3 }
         }
     }
 }
