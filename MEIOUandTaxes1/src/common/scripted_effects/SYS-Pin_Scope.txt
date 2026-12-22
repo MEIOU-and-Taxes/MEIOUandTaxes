@@ -1,0 +1,78 @@
+# Pinning, province scope: Pin_Set / Pin_Clear one province, then once for all of them Pin_Draw / Pin_Erase (the pins on
+# the map). The province view's pin button uses these alone
+Pin_Set = {
+	if = {
+		limit = { NOT = { has_province_flag = UI_Select } }
+		set_province_flag = UI_Select
+		set_province_flag = Pin_Show
+		clr_province_flag = Pin_Hide
+	}
+}
+Pin_Clear = {
+	if = {
+		limit = { has_province_flag = UI_Select }
+		clr_province_flag = UI_Select
+		clr_province_flag = Pin_Show
+		set_province_flag = Pin_Hide
+	}
+}
+Pin_Draw = {
+	set_global_flag = UI_Select
+	province_event = { id = SYS_Pin.006 }
+}
+Pin_Erase = {
+	province_event = { id = SYS_Pin.005 }
+}
+
+# Pin buttons of the macro builder (common/buildings/Select.txt), province scope. Pin_ScopeStart decides from the clicked
+# province: owner flag Pin_ScopeOn or Pin_ScopeOff. Orders of one day finish together, so a province already changed that
+# day (Pin_ScopeToday) decides nothing: two clicks in one area pin it, they do not pin and unpin it
+Pin_ScopeStart = {
+	owner = {
+		clr_country_flag = Pin_ScopeOn
+		clr_country_flag = Pin_ScopeOff
+	}
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_province_flag = Pin_ScopeToday }
+				had_province_flag = { flag = Pin_ScopeToday days = 1 }
+			}
+		}
+		if = {
+			limit = { has_province_flag = UI_Select }
+			owner = { set_country_flag = Pin_ScopeOff }
+		}
+		else = {
+			owner = { set_country_flag = Pin_ScopeOn }
+		}
+	}
+}
+Pin_ScopeProvince = {
+	if = {
+		limit = { owner = { has_country_flag = Pin_ScopeOn } }
+		clr_province_flag = Pin_ScopeToday
+		set_province_flag = Pin_ScopeToday
+		Pin_Set = yes
+	}
+	else_if = {
+		limit = { owner = { has_country_flag = Pin_ScopeOff } }
+		clr_province_flag = Pin_ScopeToday
+		set_province_flag = Pin_ScopeToday
+		Pin_Clear = yes
+	}
+}
+Pin_ScopeEnd = {
+	if = {
+		limit = { owner = { has_country_flag = Pin_ScopeOn } }
+		Pin_Draw = yes
+	}
+	else_if = {
+		limit = { owner = { has_country_flag = Pin_ScopeOff } }
+		Pin_Erase = yes
+	}
+	owner = {
+		clr_country_flag = Pin_ScopeOn
+		clr_country_flag = Pin_ScopeOff
+	}
+}
