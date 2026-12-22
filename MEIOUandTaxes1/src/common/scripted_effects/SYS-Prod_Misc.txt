@@ -191,23 +191,100 @@ Prod_GrowingPeriod = {
 Prod_SoilFactor = {
     multiply_key = { lhs = Prod_S$slot$SplyB$Good$ which = Land_Soil }
 }
-# NO LONGER USED BECAUSE WE REMOVE DELICACIES
-#Prod_AddProduceExoticType = {
-#	if = {
-#		limit = {
-#            OR = {
-#                continent = europe
-#                continent = mena
-#                continent = africa
-#            }
-#           check_key = { lhs = Modi_ProdDesire10 which = Modi_ProdDesire9 }
-#		}
-#		set_key = { lhs = Prod_S$slot$SplyB10 value = $val$ }
-#	}
-#	else = {
-#		set_key = { lhs = Prod_S$slot$SplyB9 value = $val$ }
-#	}
-#}
+Prod_EvaporationPeriodHelper = {
+	# Tmp_5 = share of the yearly rain that falls in this month
+	# the mod has no hemispheres, so July is always the hottest month.
+	set_key = { lhs = Tmp_5 value = 0.0833 } # no monsoon: 1/12 per month
+	if = {
+		limit = { has_monsoon = mild_monsoon }
+		set_key = { lhs = Tmp_5 value = 0.05 } # 50% outside the monsoon, over 10 months
+		[[MonsoonMild]
+		set_key = { lhs = Tmp_5 value = 0.25 } # 50% in the monsoon, over 2 months
+		]
+	}
+	else_if = {
+		limit = { has_monsoon = normal_monsoon }
+		set_key = { lhs = Tmp_5 value = 0.0444 } # 40% outside the monsoon, over 9 months
+		[[Monsoon]
+		set_key = { lhs = Tmp_5 value = 0.2 } # 60% in the monsoon, over 3 months
+		]
+	}
+	else_if = {
+		limit = { has_monsoon = severe_monsoon }
+		set_key = { lhs = Tmp_5 value = 0.0375 } # 30% outside the monsoon, over 8 months
+		[[MonsoonSevere]
+		set_key = { lhs = Tmp_5 value = 0.175 } # 70% in the monsoon, over 4 months
+		]
+	}
+	# Rain factor = 1 - 1.25 * (monthly rain ), min 0.05
+	multiply_key = { lhs = Tmp_5 which = Land_Rain }
+	multiply_key = { lhs = Tmp_5 value = -15 } # x12 back to a yearly rate
+	change_key = { lhs = Tmp_5 value = 1 }
+	if = {
+		limit = {
+			NOT = { check_key = { lhs = Tmp_5 value = 0.05 } }
+		}
+		set_key = { lhs = Tmp_5 value = 0.05 }
+	}
+
+    if = {
+        limit = {
+            NOT = { check_key = { lhs = $TempVar$ value = $TrueMin$ } }
+        }
+        set_key = { lhs = Tmp_6 value = 0 }
+    }
+    else = {
+        if = { # Within min
+            limit = {
+                OR = {
+                    NOT = { check_key = { lhs = $TempVar$ value = $Min$ } }
+                    is_key_equal = { lhs = $TempVar$ value = $Min$ }
+                }
+
+            }
+            set_key = { lhs = Tmp_6 value = 0.5 }
+        }
+        else_if = { # Larger than Min
+            limit = {
+                check_key = { lhs = $TempVar$ value = $Min$ }
+            }
+            set_key = { lhs = Tmp_6 which = $TempVar$ } # = 30
+            subtract_key = { lhs = Tmp_6 value = $Min$ } # 30 - 10 = 20
+            divide_key = { lhs = Tmp_6 value = $Min$} # 20 / 10 = 2
+            change_key = { lhs = Tmp_6 value = 0.5 } 
+
+            # max x3 
+            if = { 
+                limit = { 
+                    check_key = { lhs = Tmp_6 value = 3 }
+                }
+                set_key = { lhs = Tmp_6 value = 3 }
+            }
+        }
+    }
+	multiply_key = { lhs = Tmp_6 which = Tmp_5 } # rain
+	multiply_key = { lhs = Tmp_6 value = $Factor$ }
+	change_key = { lhs = $Output$ which = Tmp_6 }
+}
+# Good Conditions lead to alot of evaporation
+Prod_EvaporationPeriod = {
+    set_key = { lhs = Prod_S$slot$SplyB$Good$ value = 0 } 
+    # Dont be confused, we dont have north south hemisphere separation...
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempJan Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempFeb Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempMar Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempApr Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempMay Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempJun Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ Monsoon=yes MonsoonSevere=yes }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempJul Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ MonsoonMild=yes Monsoon=yes MonsoonSevere=yes }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempAug Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ MonsoonMild=yes Monsoon=yes MonsoonSevere=yes }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempSep Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ MonsoonSevere=yes }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempOct Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempNov Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+	Prod_EvaporationPeriodHelper = { TempVar=Land_TempDec Factor=10.000 Output=Prod_S$slot$SplyB$Good$ TrueMin=$TrueMin$ Min=$Min$ }
+    multiply_key = { lhs = Prod_S$slot$SplyB$Good$ value = 0.01 } # 0-1
+    multiply_key = { lhs = Prod_S$slot$SplyB$Good$ value = $Base$ }
+}
 
 # Food
 # 30% general margin for cities
@@ -425,23 +502,41 @@ Prod_AddProduceHelper8 = {  # Nomad Pasture
 Prod_AddProduceHelper9 = {  # Sea Salt
 	set_province_flag = Building_ExtractionHas
 	set_province_flag = Prod_S$slot$DmndBExtraction
+
 	if = {
         limit = {
             has_province_flag = saltmarsh
         }
-		set_key = { lhs = Prod_S$slot$SplyB2 value = 2.2 }
+		#set_key = { lhs = Prod_S$slot$SplyB2 value = 2.2 }
+        Prod_EvaporationPeriod = { slot=$slot$ Good=2 Base=2.2 TrueMin=3 Min=10 }
     }
 	else_if = {
         limit = {
             has_province_flag = supersalt
         }
-		set_key = { lhs = Prod_S$slot$SplyB2 value = 1.9 }
+		#set_key = { lhs = Prod_S$slot$SplyB2 value = 1.9 }
+        Prod_EvaporationPeriod = { slot=$slot$ Good=2 Base=1.9 TrueMin=3 Min=10 }
     }
-	else = {
+	else_if = {
         limit = {
             has_province_flag = seasalt
         }
-		set_key = { lhs = Prod_S$slot$SplyB2 value = 1.7 }
+		#set_key = { lhs = Prod_S$slot$SplyB2 value = 1.7 }
+        Prod_EvaporationPeriod = { slot=$slot$ Good=2 Base=1.7 TrueMin=3 Min=10 }
+    }
+	else = {
+		#set_key = { lhs = Prod_S$slot$SplyB2 value = 1.5 }
+        Prod_EvaporationPeriod = { slot=$slot$ Good=2 Base=1.5 TrueMin=3 Min=10 }
+    }
+    # Fallback: too little sun
+    if = {
+        limit = {
+            NOT = { check_key = { lhs = Prod_S$slot$SplyB2 value = 1.5 } }
+        }
+        set_key = { lhs = Prod_S$slot$DmndB5 value = 1.5 }
+        subtract_key = { lhs = Prod_S$slot$DmndB5 which = Prod_S$slot$SplyB2 }
+        #multiply_key = { lhs = Prod_S$slot$DmndB5 value = 1.0 } #Tuning, fuel per unit of missing evaporation
+        set_key = { lhs = Prod_S$slot$SplyB2 value = 1.5 }
     }
     set_key = { lhs = Prod_S$slot$DmndBR value = 0.55 }
     set_key = { lhs = Prod_S$slot$DmndBExtraction value = 1 }
@@ -456,6 +551,25 @@ Prod_AddProduceHelper9 = {  # Sea Salt
 		multiply_key = { lhs = Prod_S$slot$SplyB2 value = 0.666 } # ## near half of ocean salinity
 		multiply_key = { lhs = Prod_S$slot$DmndBR value = 0.666 } # ## third of ocean salinity
     }
+    else_if = { # Brackish Baltic: coasts touching only Baltic waters (Kattegat and North Sea coasts excluded)
+        limit = {
+            OR = {
+                province_id = 1     province_id = 2     province_id = 3     province_id = 9     province_id = 11
+                province_id = 13    province_id = 18    province_id = 19    province_id = 25    province_id = 27
+                province_id = 28    province_id = 30    province_id = 32    province_id = 34    province_id = 36
+                province_id = 37    province_id = 38    province_id = 39    province_id = 40    province_id = 41
+                province_id = 43    province_id = 45    province_id = 46    province_id = 47    province_id = 48
+                province_id = 274   province_id = 1252  province_id = 1257  province_id = 1258  province_id = 1260
+                province_id = 1264  province_id = 1265  province_id = 1354  province_id = 1391  province_id = 1428
+                province_id = 1430  province_id = 1432  province_id = 1844  province_id = 2355  province_id = 2515
+                province_id = 2843  province_id = 2844  province_id = 2845  province_id = 2847  province_id = 2849
+                province_id = 3399  province_id = 3400  province_id = 3401  province_id = 3767  province_id = 3817
+                province_id = 3818  province_id = 3997
+            }
+        }
+		multiply_key = { lhs = Prod_S$slot$SplyB2 value = 0.333 } # ## Baltic is ~0.5-1% salt vs 3.5% ocean
+		multiply_key = { lhs = Prod_S$slot$DmndBR value = 0.333 } # fuel is not scaled: weak brine needs more fuel per salt
+    }
     else_if = {
         limit = {
             NOT = { has_port = yes }
@@ -465,7 +579,6 @@ Prod_AddProduceHelper9 = {  # Sea Salt
     }
     set_province_flag = Industry_9Present
 	set_province_flag = Rural_Present
-
 }
 Prod_AddProduceHelper10 = {  # Rock Salt
 	set_province_flag = Building_ExtractionHas
