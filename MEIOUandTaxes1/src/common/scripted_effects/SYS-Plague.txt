@@ -862,17 +862,21 @@ Plague_Spawn_Malaria = {
     }
 }
 Plague_CountWave = { # called by Plague_Clean and Plague_Clean_Malaria
-    if = { # Americas: count survived waves, after three the province adapts (see Immunity_Calc)
+    if = { # Americas: count survived waves, after four the province adapts (see Immunity_Calc)
         limit = {
             OR = {
                 continent = north_america
                 continent = south_america
             }
-            check_key = { lhs = Plague_Dead$Type$ value = 2 } # ignore failed outbreaks
+            check_key = { lhs = Plague_Dead$Type$ value = 5 } # only outbreaks that killed at least 5% count as a wave
         }
         if = {
-            limit = { has_province_flag = PlagueTwice$Type$ }
+            limit = { has_province_flag = PlagueThrice$Type$ }
             set_province_flag = PlagueAdapted$Type$
+        }
+        else_if = {
+            limit = { has_province_flag = PlagueTwice$Type$ }
+            set_province_flag = PlagueThrice$Type$
         }
         else_if = {
             limit = { has_province_flag = PlagueOnce$Type$ }
@@ -1327,10 +1331,10 @@ Plague_Tick = {
                         continent = south_america
                     }
                 }
-                Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.45 ImmunityGain=1 } # Smallpox
+                Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.40 ImmunityGain=1 } # Smallpox
             }
             else = { # Old World
-                Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.30 ImmunityGain=1 } # Smallpox
+                Plague_Model_Smallpox = { Type=1 SpreadRate=11 RemovalRate=0.73 Severity=0.27 ImmunityGain=1 } # Smallpox
             }
         }
         if = {
@@ -2880,7 +2884,7 @@ America_Malaria_Calculator = {
     }
 }
 Immunity_Calc = { # called for 25% of the provinces each year
-    if = { # Old World and adapted American provinces: endemic, immunity fades slowly and stops at 45
+    if = { # Old World and adapted American provinces: endemic, immunity fades slowly and stops at 50
         limit = {
             OR = {
                 NOT = {
@@ -2894,21 +2898,25 @@ Immunity_Calc = { # called for 25% of the provinces each year
         }
         if = {
             limit = {
-                check_key = { lhs = Plague_Resistance$Type$ value = 46.2 }
+                check_key = { lhs = Plague_Resistance$Type$ value = 51.2 }
             }
             subtract_key = { lhs = Plague_Resistance$Type$ value = 1.2 } # keep below the American values
         }
     }
-    else_if = { # Americas: children are born without immunity, so it is gone within a generation, slower after the second wave
+    else_if = { # Americas: children are born without immunity, so it is gone within a generation, slower with each survived wave
         limit = {
             check_key = { lhs = Plague_Resistance$Type$ value = 1.6 }
         }
         if = {
-            limit = { has_province_flag = PlagueTwice$Type$ }
+            limit = { has_province_flag = PlagueThrice$Type$ }
             subtract_key = { lhs = Plague_Resistance$Type$ value = 6 }
         }
-        else = {
+        else_if = {
+            limit = { has_province_flag = PlagueTwice$Type$ }
             subtract_key = { lhs = Plague_Resistance$Type$ value = 9 }
+        }
+        else = {
+            subtract_key = { lhs = Plague_Resistance$Type$ value = 12 }
         }
         if = { # 1.5 = no immunity, same minimum as in Plague_Init
             limit = {
