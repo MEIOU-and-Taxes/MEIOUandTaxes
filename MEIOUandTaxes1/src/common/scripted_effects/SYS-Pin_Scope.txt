@@ -25,8 +25,8 @@ Pin_Erase = {
 }
 
 # Pin buttons of the macro builder (common/buildings/Select.txt), province scope. Pin_ScopeStart decides from the clicked
-# province: owner flag Pin_ScopeOn or Pin_ScopeOff. Orders of one day finish together, so a province already changed that
-# day (Pin_ScopeToday) decides nothing: two clicks in one area pin it, they do not pin and unpin it
+# province: owner flag Pin_ScopeOn or Pin_ScopeOff. Orders of one day finish together: a province already changed that day
+# (Pin_ScopeToday) repeats what was done to it, so several clicks add up and do not undo each other
 Pin_ScopeStart = {
 	owner = {
 		clr_country_flag = Pin_ScopeOn
@@ -34,18 +34,23 @@ Pin_ScopeStart = {
 	}
 	if = {
 		limit = {
-			OR = {
-				NOT = { has_province_flag = Pin_ScopeToday }
-				had_province_flag = { flag = Pin_ScopeToday days = 1 }
-			}
+			has_province_flag = Pin_ScopeToday
+			NOT = { had_province_flag = { flag = Pin_ScopeToday days = 1 } }
 		}
 		if = {
 			limit = { has_province_flag = UI_Select }
-			owner = { set_country_flag = Pin_ScopeOff }
-		}
-		else = {
 			owner = { set_country_flag = Pin_ScopeOn }
 		}
+		else = {
+			owner = { set_country_flag = Pin_ScopeOff }
+		}
+	}
+	else_if = {
+		limit = { has_province_flag = UI_Select }
+		owner = { set_country_flag = Pin_ScopeOff }
+	}
+	else = {
+		owner = { set_country_flag = Pin_ScopeOn }
 	}
 }
 Pin_ScopeProvince = {
