@@ -506,22 +506,19 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     return text, stats
 
 
-north = 71.74        # northernmost latitude of the map
-south = -58.7       # southernmost latitude of the map
-equator = 1357 # pixelvalue of equator
+equator = 1297.221140           # pixel row of the equator
+pixels_per_degree = 15.637686   # at the equator
 
 def map_distortion(height, width):
-    "trying to reconstruct Paradox's weird modified Miller projection"
-    from numpy import arange, repeat, append, cos, tan, arctan, exp, log, pi
-    def braun(phi):
-        return 2. * tan(phi/2.)
+    "relative true area of each pixel; the map is a Braun stereographic cylindrical projection"
+    from numpy import arange, repeat, cos, arctan, pi
     def braunReverse(y):
         return 2. * arctan(y/2.)
     
-    scale = (braun(north / 180.*pi) - braun(south / 180.*pi)) / height
+    scale = pi / (180. * pixels_per_degree)
     y = (equator - arange(height)) * scale
     phi = braunReverse(y)
-    distortion = cos(phi) * cos(phi)
+    distortion = cos(phi) * cos(phi/2.)**2
     return repeat(distortion.reshape((1,-1)), width, axis=0).T
 
 """
