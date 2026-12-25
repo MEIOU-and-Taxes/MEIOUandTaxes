@@ -54,8 +54,8 @@ ce_geographic_distance_effect = {
 }
 
 ce_get_cost_land = {
-	#Base travel time
-	set_key = { lhs = $return$ value = 12.0 }
+	# Base travel time per map unit (7.1 km), 20 points = 1 day: about 14 km a day on open flat land without roads
+	set_key = { lhs = $return$ value = 10.0 }
     multiply_key = { lhs = $return$ which = Modi_CE }
 
 	if = { # Nomads have bonus CE reduction on certain terrains, this scales down with higher infrastructure
@@ -67,7 +67,7 @@ ce_get_cost_land = {
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 6 } } set_key = { lhs = CE_Tmp2 value = 0.90 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 5 } } set_key = { lhs = CE_Tmp2 value = 0.85 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 4 } } set_key = { lhs = CE_Tmp2 value = 0.80 } }
-		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 3 } } set_key = { lhs = CE_Tmp2 value = 0.75 } }
+		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 3 } } set_key = { lhs = CE_Tmp2 value = 0.70 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 2 } } set_key = { lhs = CE_Tmp2 value = 0.60 } }
 
 		# Apply pathing "nerf" effect
@@ -152,7 +152,7 @@ export_province_distance_sea_zone_effect = {
 					region = baltic_sea_region
 				}
 			}
-			multiply_key = { lhs = $which$ value = 0.6 }
+			multiply_key = { lhs = $which$ value = 0.8 }
 		}
 		if = {
 			limit = {
@@ -185,7 +185,7 @@ export_province_distance_sea_zone_effect = {
 					region = baltic_sea_region
 				}
 			}
-			multiply_key = { lhs = $which$ value = 0.6 }
+			multiply_key = { lhs = $which$ value = 0.8 }
 		}
 		if = {
 			limit = {
@@ -208,13 +208,14 @@ export_province_distance_sea_zone_effect = {
 			multiply_key = { lhs = tv_cost_port_to value = 0.5 }
 		}
 		change_key = { lhs = $which$ which = tv_cost_port_to }
-		if = {
+		set_key = { lhs = tv_cost_port_embark which = $who$ }
+		if = { # arrived by river boat: half the harbour time is already paid
 			limit = {
-				$who$ = { NOT = { has_province_flag = tf_river } }
+				$who$ = { has_province_flag = tf_river }
 			}
-			set_key = { lhs = tv_cost_port_embark which = $who$ }
-			change_key = { lhs = $which$ which = tv_cost_port_embark }
+			multiply_key = { lhs = tv_cost_port_embark value = 0.5 }
 		}
+		change_key = { lhs = $which$ which = tv_cost_port_embark }
 	}
 	else = {
 		log = "<ERROR><export_province_distance_sea_zone_effect> [This.GetName] and [$who$.GetName] are not connected."
@@ -240,6 +241,29 @@ export_province_distance_land_province_effect = {
 					check_key = { lhs = tv_ship value = 0.01 }
 				}
 				multiply_key = { lhs = $which$ which = tv_ship }
+			}
+			if = {
+				limit = {
+					$who$ = {
+						OR = {
+							region = mediterranean_region
+							region = baltic_sea_region
+						}
+					}
+				}
+				multiply_key = { lhs = $which$ value = 0.8 }
+			}
+			if = {
+				limit = {
+					$who$ = {
+						OR = {
+							area = red_sea_area
+							area = persian_gulf_area
+							area = yellow_sea_area
+						}
+					}
+				}
+				multiply_key = { lhs = $which$ value = 0.8 }
 			}
 			change_key = { lhs = $which$ which = tv_cost_port_embark }
 			if = { # River mouth ports (TN_RiverSea) only pay half the port-to cost when landing
@@ -278,11 +302,7 @@ export_province_distance_land_province_effect = {
 export_province_distance_river_province_effect = {
 	ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_ rawto = Coord_ }
 	
-	set_key = { lhs = Tmp_8 which = tv_ship }
-	multiply_key = { lhs = Tmp_8 value = 0.75 }
-	multiply_key = { lhs = $which$ which = Tmp_8 }
-	
-	set_key = { lhs = Tmp_8 value = 0 }
+	multiply_key = { lhs = $which$ value = 2.4 } # about 60 km a day, up or down the river; sea ships do not matter here
 }
 
 # Author: Phlopsi
@@ -322,28 +342,28 @@ export_ship_speed_multiplier_effect = {
 		limit = {
 			dip_tech = 31
 		}
-		set_key = { lhs = $which$ value = 0.43 } # prev 2.3
+		set_key = { lhs = $which$ value = 0.50 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 25
 		}
-		set_key = { lhs = $which$ value = 0.47 } # prev 2.15
+		set_key = { lhs = $which$ value = 0.60 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 19
 		}
-		set_key = { lhs = $which$ value = 0.5 } # prev 2
+		set_key = { lhs = $which$ value = 0.70 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 11
 		}
-		set_key = { lhs = $which$ value = 0.6 } # prev 1.75
+		set_key = { lhs = $which$ value = 0.85 }
 	}
 	else = {
-		set_key = { lhs = $which$ value = 0.66 } # prev 1.5
+		set_key = { lhs = $which$ value = 0.95 }
 	}
 }
 remove_CE = {
