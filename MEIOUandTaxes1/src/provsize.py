@@ -225,6 +225,14 @@ def add_provgroup(path, sea_prov):
 def mapjoin(path):
     return os.path.join('map', path)
 
+def scale_colors(fn, width):
+    """Colours of a temperature scale as its map paints them, from left to right. The scale is drawn 10 % darker than
+    the map and dithered, so take the mean of each column and brighten it"""
+    from PIL import Image
+    import numpy as np
+    strip = np.asarray(Image.open(fn).convert('RGB'))[:, :width].mean(axis=0) / 0.9
+    return [tuple(min(255., c) for c in rgb) for rgb in strip.tolist()]
+
 def province_stats(path="", compute_from_map=True, prov_per_event=500):
     """The compute_from_map option is computationally intensive, but corrects the distortion of province sizes by the map projection;
      it also computes all river connections between provinces 
@@ -271,13 +279,10 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
                 soilLst[coordToProv[(x, y)]][0] += pxl / 7
                 soilLst[coordToProv[(x, y)]][1] += 1
 
-    img = Image.open('AverageRange.png')
     rgb2temp = dict()
 
-    y = 36
-
-    for x in range(0, 1248):
-        rgb2temp[img.getpixel((x, y))] = x * 51 / 1248 - 20
+    for x, rgb in enumerate(scale_colors('AverageRange.png', 1248)):
+        rgb2temp[rgb] = x * 51 / 1248 - 20
 
     rgbs = [i for i in rgb2temp]
     
@@ -296,13 +301,10 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
                     heatAvgLst[coordToProv[(x, y)]][0] += rgb2temp[pxl]
                     heatAvgLst[coordToProv[(x, y)]][1] += 1
 
-    img = Image.open('DailyRange.png')
     rgb2temp2 = dict()
 
-    y = 36
-
-    for x in range(0, 2004):
-        rgb2temp2[img.getpixel((x, y))] = x * 20 / 2004
+    for x, rgb in enumerate(scale_colors('DailyRange.png', 2004)):
+        rgb2temp2[rgb] = x * 20 / 2004
 
     rgbs2 = [i for i in rgb2temp2]
     
@@ -321,13 +323,10 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
                     heatDailyLst[coordToProv[(x, y)]][0] += rgb2temp2[pxl]
                     heatDailyLst[coordToProv[(x, y)]][1] += 1
 
-    img = Image.open('SeasonalRange.png')
     rgb2temp3 = dict()
 
-    y = 36
-
-    for x in range(0, 2061):
-        rgb2temp3[img.getpixel((x, y))] = x * 58 / 2061
+    for x, rgb in enumerate(scale_colors('SeasonalRange.png', 2061)):
+        rgb2temp3[rgb] = x * 58 / 2061
 
     rgbs3 = [i for i in rgb2temp3]
     
@@ -506,22 +505,19 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     return text, stats
 
 
-north = 71.74        # northernmost latitude of the map
-south = -58.7       # southernmost latitude of the map
-equator = 1357 # pixelvalue of equator
+equator = 1297.221140           # pixel row of the equator
+pixels_per_degree = 15.637686   # at the equator
 
 def map_distortion(height, width):
-    "trying to reconstruct Paradox's weird modified Miller projection"
-    from numpy import arange, repeat, append, cos, tan, arctan, exp, log, pi
-    def braun(phi):
-        return 2. * tan(phi/2.)
+    "relative true area of each pixel; the map is a Braun stereographic cylindrical projection"
+    from numpy import arange, repeat, cos, arctan, pi
     def braunReverse(y):
         return 2. * arctan(y/2.)
     
-    scale = (braun(north / 180.*pi) - braun(south / 180.*pi)) / height
+    scale = pi / (180. * pixels_per_degree)
     y = (equator - arange(height)) * scale
     phi = braunReverse(y)
-    distortion = cos(phi) * cos(phi)
+    distortion = cos(phi) * cos(phi/2.)**2
     return repeat(distortion.reshape((1,-1)), width, axis=0).T
 
 """
