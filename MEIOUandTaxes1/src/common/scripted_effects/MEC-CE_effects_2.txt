@@ -1,6 +1,58 @@
 # Author: Phlopsi
 # Modified by Corlis
 
+# Corrected short-edge distance in equatorial map units. Half-radius vectors
+# avoid fixed-point squared-distance overflow even for antipodal endpoints.
+# Legacy fallback preserves existing saves until province data is refreshed.
+ce_geographic_distance_effect = {
+	if = {
+		limit = {
+			has_province_flag = CE_GeoReady
+			$who$ = { has_province_flag = CE_GeoReady }
+		}
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX which = $from$X }
+			set_key = { lhs = CE_GeoOtherY which = $from$Y }
+			set_key = { lhs = CE_GeoOtherZ which = $from$Z }
+		}
+		set_key = { lhs = CE_GeoOtherX which = $who$ }
+		set_key = { lhs = CE_GeoOtherY which = $who$ }
+		set_key = { lhs = CE_GeoOtherZ which = $who$ }
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX value = 0 }
+			set_key = { lhs = CE_GeoOtherY value = 0 }
+			set_key = { lhs = CE_GeoOtherZ value = 0 }
+		}
+		subtract_key = { lhs = CE_GeoOtherX which = $to$X }
+		multiply_key = { lhs = CE_GeoOtherX which = CE_GeoOtherX }
+		subtract_key = { lhs = CE_GeoOtherY which = $to$Y }
+		multiply_key = { lhs = CE_GeoOtherY which = CE_GeoOtherY }
+		subtract_key = { lhs = CE_GeoOtherZ which = $to$Z }
+		multiply_key = { lhs = CE_GeoOtherZ which = CE_GeoOtherZ }
+		set_key = { lhs = $which$ which = CE_GeoOtherX }
+		change_key = { lhs = $which$ which = CE_GeoOtherY }
+		change_key = { lhs = $which$ which = CE_GeoOtherZ }
+		sqrt_effect = { which = $which$ }
+		multiply_key = { lhs = $which$ value = 2 }
+	}
+	else = {
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX which = $rawfrom$X }
+			set_key = { lhs = CE_GeoOtherY which = $rawfrom$Y }
+		}
+		set_key = { lhs = CE_GeoOtherX which = $who$ }
+		set_key = { lhs = CE_GeoOtherY which = $who$ }
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX value = 0 }
+			set_key = { lhs = CE_GeoOtherY value = 0 }
+		}
+		distance_2d_effect = { which = $which$ which_x1 = CE_GeoOtherX which_y1 = CE_GeoOtherY which_x2 = $rawto$X which_y2 = $rawto$Y }
+	}
+	set_key = { lhs = CE_GeoOtherX value = 0 }
+	set_key = { lhs = CE_GeoOtherY value = 0 }
+	set_key = { lhs = CE_GeoOtherZ value = 0 }
+}
+
 ce_get_cost_land = {
 	#Base travel time
 	set_key = { lhs = $return$ value = 12.0 }
@@ -69,7 +121,13 @@ ce_get_cost_port_embark = {
 ce_get_cost_port_to = {
 	ce_get_cost_land = { return = $return$ }
 
-	multiply_key = { lhs = $return$ which = Land_PPort }
+	if = {
+		limit = { has_province_flag = CE_GeoReady }
+		multiply_key = { lhs = $return$ which = CE_GeoPortDistance }
+	}
+	else = {
+		multiply_key = { lhs = $return$ which = Land_PPort }
+	}
 	multiply_key = { lhs = $return$ which = Modi_CEEmbark }
 }
 
@@ -79,21 +137,7 @@ export_province_distance_sea_zone_effect = {
 		limit = {
 			$who$ = { is_sea = yes }
 		}
-		$who$ = {
-			set_key = { lhs = tv_sea_zone_x_other which = Coord_SeaX }
-			set_key = { lhs = tv_sea_zone_z_other which = Coord_SeaY }
-		}
-
-		set_key = { lhs = tv_sea_zone_x_other which = $who$ }
-		set_key = { lhs = tv_sea_zone_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_sea_zone_x_other
-			which_y1 = tv_sea_zone_z_other
-			which_x2 = Coord_SeaX
-			which_y2 = Coord_SeaY
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_Sea rawto = Coord_Sea }
 
 		if = {
 			limit = {
@@ -123,24 +167,10 @@ export_province_distance_sea_zone_effect = {
 	}
 	else_if = {
 		limit = {
-			$who$ = { has_port = yes }
+			$who$ = { has_port = yes NOT = { has_province_flag = CE_GeoNoPort } }
 		}
 
-		$who$ = {
-			set_key = { lhs = tv_port_x_other which = Coord_PortX }
-			set_key = { lhs = tv_port_z_other which = Coord_PortY }
-		}
-
-		set_key = { lhs = tv_port_x_other which = $who$ }
-		set_key = { lhs = tv_port_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_port_x_other
-			which_y1 = tv_port_z_other
-			which_x2 = Coord_SeaX
-			which_y2 = Coord_SeaY
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_GeoPort to = CE_Geo rawfrom = Coord_Port rawto = Coord_Sea }
 
 		if = {
 			limit = {
@@ -200,23 +230,10 @@ export_province_distance_land_province_effect = {
 		if = {
 			limit = {
 				has_port = yes
+				NOT = { has_province_flag = CE_GeoNoPort }
 			}
 
-			$who$ = {
-				set_key = { lhs = tv_sea_zone_x_other which = Coord_SeaX }
-				set_key = { lhs = tv_sea_zone_z_other which = Coord_SeaY }
-			}
-
-			set_key = { lhs = tv_sea_zone_x_other which = $who$ }
-			set_key = { lhs = tv_sea_zone_z_other which = $who$ }
-
-			distance_2d_effect = {
-				which = $which$
-				which_x1 = tv_sea_zone_x_other
-				which_y1 = tv_sea_zone_z_other
-				which_x2 = Coord_PortX
-				which_y2 = Coord_PortY
-			}
+			ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_GeoPort rawfrom = Coord_Sea rawto = Coord_Port }
 
 			if = {
 				limit = {
@@ -244,21 +261,7 @@ export_province_distance_land_province_effect = {
 		}
 	}
 	else = {
-		$who$ = {
-			set_key = { lhs = tv_city_x_other which = Coord_X }
-			set_key = { lhs = tv_city_z_other which = Coord_Y }
-		}
-
-		set_key = { lhs = tv_city_x_other which = $who$ }
-		set_key = { lhs = tv_city_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_city_x_other
-			which_y1 = tv_city_z_other
-			which_x2 = Coord_X
-			which_y2 = Coord_Y
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_ rawto = Coord_ }
 		
 		set_key = { lhs = Tmp_8 which = tv_cost_land }
 
@@ -273,21 +276,7 @@ export_province_distance_land_province_effect = {
 }
 
 export_province_distance_river_province_effect = {
-	$who$ = {
-		set_key = { lhs = tv_city_x_other which = Coord_X }
-		set_key = { lhs = tv_city_z_other which = Coord_Y }
-	}
-
-	set_key = { lhs = tv_city_x_other which = $who$ }
-	set_key = { lhs = tv_city_z_other which = $who$ }
-
-	distance_2d_effect = {
-		which = $which$
-		which_x1 = tv_city_x_other
-		which_y1 = tv_city_z_other
-		which_x2 = Coord_X
-		which_y2 = Coord_Y
-	}
+	ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_ rawto = Coord_ }
 	
 	set_key = { lhs = Tmp_8 which = tv_ship }
 	multiply_key = { lhs = Tmp_8 value = 0.75 }
