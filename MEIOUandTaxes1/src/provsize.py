@@ -233,6 +233,41 @@ def scale_colors(fn, width):
     strip = np.asarray(Image.open(fn).convert('RGB'))[:, :width].mean(axis=0) / 0.9
     return [tuple(min(255., c) for c in rgb) for rgb in strip.tolist()]
 
+# CE only: fitted longitude scale; Braun inverse uses the same northing
+# calibration as map_distortion. Half-radius Cartesian vectors avoid overflow.
+ce_longitude_origin = 2636.155231
+ce_longitude_pixels_per_degree = 15.644614
+
+def ce_xyz(x, y, height):
+    x, y = float("%.3f" % x), float("%.3f" % y)
+    lon = math.radians((x - ce_longitude_origin) / ce_longitude_pixels_per_degree)
+    lat = 2.0 * math.atan(math.radians((equator - (height - y)) / pixels_per_degree) / 2.0)
+    r = ce_longitude_pixels_per_degree * 180.0 / math.pi / 2.0
+    return (r * math.cos(lat) * math.cos(lon), r * math.cos(lat) * math.sin(lon), r * math.sin(lat))
+
+def ce_geometry_fields(prov, height, city_or_sea, port=None):
+    # Adventure (5154) is Humanity's reserved calculation province, not a CE node.
+    if prov == 5154:
+        return ""
+    def field(key, value):
+        return " set_key = { lhs = %s value = %.3f }" % (key, value)
+    xyz = ce_xyz(*city_or_sea, height)
+    result = "".join(field("CE_Geo" + axis, val) for axis, val in zip("XYZ", xyz))
+    result += " set_province_flag = CE_GeoReady"
+    if port is not None:
+        if tuple(port) in ((6.0, 6.0), (0.0, 0.0)):
+            result += " set_province_flag = CE_GeoNoPort"
+            result += "".join(field("CE_GeoPort" + axis, 0.0) for axis in "XYZ")
+            result += field("CE_GeoPortDistance", 0.0)
+        else:
+            pxyz = ce_xyz(*port, height)
+            result += " clr_province_flag = CE_GeoNoPort"
+            result += "".join(field("CE_GeoPort" + axis, val) for axis, val in zip("XYZ", pxyz))
+            r = ce_longitude_pixels_per_degree * 180.0 / math.pi
+            half_chord = math.sqrt(sum((a-b)**2 for a,b in zip(xyz, pxyz)))
+            result += field("CE_GeoPortDistance", 2.0*r*math.asin(min(1.0, half_chord/r)))
+    return result
+
 def province_stats(path="", compute_from_map=True, prov_per_event=500):
     """The compute_from_map option is computationally intensive, but corrects the distortion of province sizes by the map projection;
      it also computes all river connections between provinces 
@@ -258,6 +293,8 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     from PIL import Image
     
     mapimage = Image.open(os.path.join(path, "provinces.bmp"))
+    if mapimage.size != (5632, 2304):
+        raise ValueError("Refit CE geographic calibration for a different map size")
     colorsize = {rgb: count for count, rgb in mapimage.getcolors(256**3)}
     
     riverconnections = {}
@@ -468,12 +505,14 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
         heatDaily = ""
         rain = ""
         inun = ""
+        cegeo = ""
                 
         prov_id = " set_key = { lhs = ID_Prov value =%4d }" % (prov)
         if prov in land_provinces:
             coords = " set_key = { lhs = Coord_X value = %.3f } set_key = { lhs = Coord_Y value = %.3f }" % (positions_d[prov][0], positions_d[prov][1])
             port = " set_key = { lhs = Coord_PortX value = %.3f } set_key = { lhs = Coord_PortY value = %.3f }" % (positions_d[prov][2], positions_d[prov][3])
             portdist = " set_key = { lhs = Land_PPort value = %.3f }" % math.sqrt((positions_d[prov][0] - positions_d[prov][2])**2 + (positions_d[prov][1] - positions_d[prov][3])**2)
+            cegeo = ce_geometry_fields(prov, mapimage.height, positions_d[prov][:2], positions_d[prov][2:])
             soil = ' set_key = { lhs = Land_Soil value = %.3f }' % soilLst[prov]
             heatAvg = ' set_key = { lhs = Land_AvgTemp value = %.3f }' % heatAvgLst[prov]
             heatSeasonal = ' set_key = { lhs = Land_SeasonalTemp value = %.3f }' % heatSeasonalLst[prov]
@@ -482,13 +521,15 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
             inun = ' set_key = { lhs = Land_Inundation value = %.3f }' % inunLst[prov]
         elif str(prov) in default_map["sea_starts"]:
             seazone = " set_key = { lhs = Coord_SeaX value = %.3f } set_key = { lhs = Coord_SeaY value = %.3f }" % (longitude, mapimage.height - latitude)
+            # Alternate mode latitude is already an engine y coordinate.
+            cegeo = ce_geometry_fields(prov, mapimage.height, (longitude, mapimage.height - latitude if compute_from_map else latitude))
                         
         stats.append([prov, size, latitude, longitude])
         
         sizes  = " set_key = { lhs = Land_PSize value = %6d } set_key = { lhs = Land_PRad value = %.3f }" % (max(1, size), max(0.001, (size/3.1415)**0.5))
         
                             
-        s += "\n\t\t%4d = {%s%s%s%s%s%s%s%s%s%s%s%s  }" % (prov, prov_id, coords, port, portdist, seazone, sizes, soil, heatAvg, heatSeasonal, heatDaily, rain, inun)
+        s += "\n\t\t%4d = {%s%s%s%s%s%s%s%s%s%s%s%s%s  }" % (prov, prov_id, coords, port, portdist, seazone, sizes, soil, heatAvg, heatSeasonal, heatDaily, rain, inun, cegeo)
 
         if (i % prov_per_event == prov_per_event - 1) or i == len(filtered_provs)-1:
             eventid = int(i/prov_per_event) + 1
