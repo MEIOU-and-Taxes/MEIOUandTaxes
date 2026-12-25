@@ -301,6 +301,10 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
 
     coordToProv = SetCoordToProv(Image.open(mapjoin('provinces.bmp')), SetColorToProv(open(mapjoin('definition.csv'), 'rb')))
 
+    # Environmental rasters must average physical surface area, not projected
+    # pixel counts. Reuse the same Braun weights as province area (one column).
+    row_area_weights = map_distortion(mapimage.height, 1)[:, 0].tolist()
+
     soilLst = [[0, 0] for i in range(int(parse_file(mapjoin('default.map'))['max_provinces']) + 1)]
     heatAvgLst = [[0, 0] for i in range(int(parse_file(mapjoin('default.map'))['max_provinces']) + 1)]
     heatDailyLst = [[0, 0] for i in range(int(parse_file(mapjoin('default.map'))['max_provinces']) + 1)]
@@ -309,12 +313,15 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     inunLst = [[0, 0] for i in range(int(parse_file(mapjoin('default.map'))['max_provinces']) + 1)]
 
     with Image.open('soil.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster soil.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
 
-                soilLst[coordToProv[(x, y)]][0] += pxl / 7
-                soilLst[coordToProv[(x, y)]][1] += 1
+                soilLst[coordToProv[(x, y)]][0] += (pxl / 7) * area_weight
+                soilLst[coordToProv[(x, y)]][1] += area_weight
 
     rgb2temp = dict()
 
@@ -324,19 +331,22 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     rgbs = [i for i in rgb2temp]
     
     with Image.open('AvgTemp.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster AvgTemp.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
 
                 if pxl in rgb2temp:
-                    heatAvgLst[coordToProv[(x, y)]][0] += rgb2temp[pxl]
-                    heatAvgLst[coordToProv[(x, y)]][1] += 1
+                    heatAvgLst[coordToProv[(x, y)]][0] += (rgb2temp[pxl]) * area_weight
+                    heatAvgLst[coordToProv[(x, y)]][1] += area_weight
                 elif pxl != (0, 0, 0):
                     mn = [(rgb[0] - pxl[0])**2 + (rgb[1] - pxl[1])**2 + (rgb[2] - pxl[2])**2 for rgb in rgbs]
                     rgb2temp[pxl] = rgb2temp[rgbs[mn.index(min(mn))]]
                     
-                    heatAvgLst[coordToProv[(x, y)]][0] += rgb2temp[pxl]
-                    heatAvgLst[coordToProv[(x, y)]][1] += 1
+                    heatAvgLst[coordToProv[(x, y)]][0] += (rgb2temp[pxl]) * area_weight
+                    heatAvgLst[coordToProv[(x, y)]][1] += area_weight
 
     rgb2temp2 = dict()
 
@@ -346,19 +356,22 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     rgbs2 = [i for i in rgb2temp2]
     
     with Image.open('DailyTemp.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster DailyTemp.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
 
                 if pxl in rgb2temp2:
-                    heatDailyLst[coordToProv[(x, y)]][0] += rgb2temp2[pxl]
-                    heatDailyLst[coordToProv[(x, y)]][1] += 1
+                    heatDailyLst[coordToProv[(x, y)]][0] += (rgb2temp2[pxl]) * area_weight
+                    heatDailyLst[coordToProv[(x, y)]][1] += area_weight
                 elif pxl != (0, 0, 0):
                     mn = [(rgb[0] - pxl[0])**2 + (rgb[1] - pxl[1])**2 + (rgb[2] - pxl[2])**2 for rgb in rgbs2]
                     rgb2temp2[pxl] = rgb2temp2[rgbs2[mn.index(min(mn))]]
                     
-                    heatDailyLst[coordToProv[(x, y)]][0] += rgb2temp2[pxl]
-                    heatDailyLst[coordToProv[(x, y)]][1] += 1
+                    heatDailyLst[coordToProv[(x, y)]][0] += (rgb2temp2[pxl]) * area_weight
+                    heatDailyLst[coordToProv[(x, y)]][1] += area_weight
 
     rgb2temp3 = dict()
 
@@ -368,19 +381,22 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     rgbs3 = [i for i in rgb2temp3]
     
     with Image.open('SeasonalTemp.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster SeasonalTemp.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
 
                 if pxl in rgb2temp3:
-                    heatSeasonalLst[coordToProv[(x, y)]][0] += rgb2temp3[pxl]
-                    heatSeasonalLst[coordToProv[(x, y)]][1] += 1
+                    heatSeasonalLst[coordToProv[(x, y)]][0] += (rgb2temp3[pxl]) * area_weight
+                    heatSeasonalLst[coordToProv[(x, y)]][1] += area_weight
                 elif pxl != (0, 0, 0):
                     mn = [(rgb[0] - pxl[0])**2 + (rgb[1] - pxl[1])**2 + (rgb[2] - pxl[2])**2 for rgb in rgbs3]
                     rgb2temp3[pxl] = rgb2temp3[rgbs3[mn.index(min(mn))]]
                     
-                    heatSeasonalLst[coordToProv[(x, y)]][0] += rgb2temp3[pxl]
-                    heatSeasonalLst[coordToProv[(x, y)]][1] += 1
+                    heatSeasonalLst[coordToProv[(x, y)]][0] += (rgb2temp3[pxl]) * area_weight
+                    heatSeasonalLst[coordToProv[(x, y)]][1] += area_weight
     
     img = Image.open('RainfallScale_simple.png')
     rgb2temp4 = dict()
@@ -394,63 +410,45 @@ def province_stats(path="", compute_from_map=True, prov_per_event=500):
     
     
     with Image.open('Rainfall_simple.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster Rainfall_simple.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
 
                 if pxl in rgb2temp4:
-                    rainLst[coordToProv[(x, y)]][0] += rgb2temp4[pxl]
-                    rainLst[coordToProv[(x, y)]][1] += 1
+                    rainLst[coordToProv[(x, y)]][0] += (rgb2temp4[pxl]) * area_weight
+                    rainLst[coordToProv[(x, y)]][1] += area_weight
                 elif pxl != (0, 0, 0):
                     mn = [(rgb[0] - pxl[0])**2 + (rgb[1] - pxl[1])**2 + (rgb[2] - pxl[2])**2 for rgb in rgbs4]
                     rgb2temp4[pxl] = rgb2temp4[rgbs4[mn.index(min(mn))]]
                     
-                    rainLst[coordToProv[(x, y)]][0] += rgb2temp4[pxl]
-                    rainLst[coordToProv[(x, y)]][1] += 1
+                    rainLst[coordToProv[(x, y)]][0] += (rgb2temp4[pxl]) * area_weight
+                    rainLst[coordToProv[(x, y)]][1] += area_weight
     
     with Image.open('inundation.png') as img:
+        if img.size != mapimage.size:
+            raise ValueError("Environmental raster inundation.png is not aligned to provinces.bmp")
         for y in range(img.height):
+            area_weight = row_area_weights[y]
             for x in range(img.width):
                 pxl = img.getpixel((x, y))
                 
                 if pxl == 3:
-                    inunLst[coordToProv[(x, y)]][0] += 1.5
+                    inunLst[coordToProv[(x, y)]][0] += (1.5) * area_weight
                 elif pxl == 2:
-                    inunLst[coordToProv[(x, y)]][0] += 1.5
+                    inunLst[coordToProv[(x, y)]][0] += (1.5) * area_weight
                 elif pxl == 1:
-                    inunLst[coordToProv[(x, y)]][0] += 1
-                inunLst[coordToProv[(x, y)]][1] += 1
+                    inunLst[coordToProv[(x, y)]][0] += (1) * area_weight
+                inunLst[coordToProv[(x, y)]][1] += area_weight
                     
-    for i in soilLst:
-        if i[1] > 0:
-            soilLst[soilLst.index(i)] = i[0]/i[1]
-        else:
-            soilLst[soilLst.index(i)] = 0
-    for i in heatAvgLst:
-        if i[1] > 0:
-            heatAvgLst[heatAvgLst.index(i)] = i[0]/i[1]
-        else:
-            heatAvgLst[heatAvgLst.index(i)] = 0
-    for i in heatSeasonalLst:
-        if i[1] > 0:
-            heatSeasonalLst[heatSeasonalLst.index(i)] = i[0]/i[1]
-        else:
-            heatSeasonalLst[heatSeasonalLst.index(i)] = 0
-    for i in heatDailyLst:
-        if i[1] > 0:
-            heatDailyLst[heatDailyLst.index(i)] = i[0]/i[1]
-        else:
-            heatDailyLst[heatDailyLst.index(i)] = 0
-    for i in rainLst:
-        if i[1] > 0:
-            rainLst[rainLst.index(i)] = i[0]/i[1]
-        else:
-            rainLst[rainLst.index(i)] = 0
-    for i in inunLst:
-        if i[1] > 0:
-            inunLst[inunLst.index(i)] = i[0]/i[1]
-        else:
-            inunLst[inunLst.index(i)] = 0
+    soilLst = [total / area if area > 0 else 0 for total, area in soilLst]
+    heatAvgLst = [total / area if area > 0 else 0 for total, area in heatAvgLst]
+    heatSeasonalLst = [total / area if area > 0 else 0 for total, area in heatSeasonalLst]
+    heatDailyLst = [total / area if area > 0 else 0 for total, area in heatDailyLst]
+    rainLst = [total / area if area > 0 else 0 for total, area in rainLst]
+    inunLst = [total / area if area > 0 else 0 for total, area in inunLst]
     
     if compute_from_map:
         import numpy as np
