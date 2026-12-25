@@ -2161,16 +2161,6 @@ country_event = {{
 					change_religion = ROOT # Re-evaluate and probably change after religion rework is complete
 					change_culture = ROOT
 					ROOT = {{
-						capital_scope = {{
-							event_target:MEC_Expedition_Target_Province = {{ set_key = {{ lhs = Plague_Resistance1 which = PREV }} }}
-							event_target:MEC_Expedition_Target_Province = {{ set_key = {{ lhs = Plague_Resistance2 which = PREV }} }}
-							event_target:MEC_Expedition_Target_Province = {{ set_key = {{ lhs = Plague_Resistance4 which = PREV }} }}
-						    
-						    event_target:MEC_Expedition_Target_Province = {{ divide_key = {{ lhs = Plague_Resistance1 value = 3 }} }}
-						    event_target:MEC_Expedition_Target_Province = {{ divide_key = {{ lhs = Plague_Resistance2 value = 3 }} }}
-						    event_target:MEC_Expedition_Target_Province = {{ divide_key = {{ lhs = Plague_Resistance4 value = 3 }} }}
-						}}
-						
                         if = {{
                             limit = {{
                                 any_owned_province = {{
@@ -2198,7 +2188,7 @@ country_event = {{
                 random_list = {{ 
                     1 = {{
                         event_target:MEC_Expedition_Target_Province = {{
-                            America_ContactDisease = yes # smallpox reaches native neighbours (SYS-PlagueSpawner.txt)
+                            America_ContactDisease = yes # schedules the Central America smallpox wave (SYS-PlagueSpawner.txt)
                         }}
                     }}                      
                     2 = {{ 
@@ -2734,7 +2724,7 @@ with open(Path('events/MEC-Expeditions.txt'), 'w', encoding='cp1252', newline='\
         events.write(neighboring_colonization_event + '\n')
         loc.write('\n # Neighboring Colonization event\n')
         loc.write(' MEC_Expeditions.002.name: "Expansion into [neighbor_province.GetName]"\n')
-        loc.write(' MEC_Expeditions.002.desc: "Some of our countrymen have long ventured into the uncolonized borderland of [neighbor_province.GetName]. Recently they made an organized effort to become permanently established there and properly integrate it into our country."\n')
+        loc.write(' MEC_Expeditions.002.desc: "Some of our countrymen have long ventured into the uncolonised borderland of [neighbor_province.GetName]. Recently they made an organised effort to become permanently established there and properly integrate it into our country."\n')
         loc.write(' MEC_Expeditions.002.opt: "We shall now call it one of our provinces."\n')
 
         # Write the Select Expedition section header
@@ -2750,8 +2740,8 @@ with open(Path('events/MEC-Expeditions.txt'), 'w', encoding='cp1252', newline='\
         loc.write(
             '\n MEC_Expeditions.{event_num}.name: "Select Expedition"\n'.format(event_num=str(menu_event_number).zfill(3)))
         loc.write(
-            f' MEC_Expeditions.{str(menu_event_number).zfill(3)}.desc: "We are able to send expeditions to establish our nation far from our capital. This enables us to expand our colonization and trade efforts. While we can make estimates for our chances of success to uncolonized territory, '
-            f'if our expeditions arrive at already owned land their success will depend on if our military technology is superior enough against the locals as well as what defenses they have, how many trained men they have, and the size of the province. We would expect to hear back from our expedition within a year."\n')
+            f' MEC_Expeditions.{str(menu_event_number).zfill(3)}.desc: "We are able to send expeditions to establish our nation far from our capital. This enables us to expand our colonisation and trade efforts. While we can make estimates for our chances of success to uncolonised territory, '
+            f'if our expeditions arrive at already owned land their success will depend on if our military technology is superior enough against the locals as well as what defences they have, how many trained men they have, and the size of the province. We would expect to hear back from our expedition within a year."\n')
         loc.write(f' MEC_Expeditions.{str(menu_event_number).zfill(3)}.dont: "Don\'t send an expedition."\n')
 
         events.write(
@@ -2986,7 +2976,7 @@ with open(Path('events/MEC-Expeditions.txt'), 'w', encoding='cp1252', newline='\
             events.write(f'\t\tclr_country_flag = MEC_Expeditions_decision_event_{str(expedition_decision_events_start_number + index).zfill(3)}\n')
         events.write('\t}\n}\n\n')
         loc.write(' MEC_Expeditions_Decision_Event_Info_undiscovered: "Undiscovered province"\n')
-        loc.write(' MEC_Expeditions_Decision_Event_Info_uncolonized: "[This.GetName] (Uncolonized) Harbour [GV_Tmp_0] Natural Feature [GV_Tmp_1] Total [GV_Tmp_9]"\n')
+        loc.write(' MEC_Expeditions_Decision_Event_Info_uncolonized: "[This.GetName] (Uncolonised) Harbour [GV_Tmp_0] Natural Feature [GV_Tmp_1] Total [GV_Tmp_9]"\n')
         loc.write(' MEC_Expeditions_Decision_Event_Info_colony: "[This.GetName] ([This.Owner.GetName]) Mil Tech [GV_Tmp_0] Def [GV_Tmp_1] Colony [GV_Tmp_2] MP [GV_Tmp_3] Size [GV_Tmp_4] Total [GV_Tmp_9]"\n')
         loc.write(' MEC_Expeditions_Decision_Event_Info_owned: "[This.GetName] ([This.Owner.GetName]) Mil Tech [GV_Tmp_0] Def [GV_Tmp_1] MP [GV_Tmp_3] Size [GV_Tmp_4] Total [GV_Tmp_9]"\n')
 
@@ -2995,7 +2985,7 @@ with open(Path('events/MEC-Expeditions.txt'), 'w', encoding='cp1252', newline='\
         loc.write(""""\
 When expeditions are sent they have a 40% chance of successful landing at their target area, which can be increased to 80% with the first colonialism idea. Otherwise they \
 get one of the failure options which brings back nothing, maps, or maps and some ducats.\\nOnce it is determined an expedition successfully landed there is a calculation for which province it landed at, which randomly loops through a bunch of provinces in the target area to evaluate their \
-score and picks the one with the lowest score.\\nUncolonized provinces will be picked before owned provinces, with their scores determined by their rank of habour and natural feature. If all the provinces are owned then the owner of the province with the lowest score will get an event with the \
+score and picks the one with the lowest score.\\nUncolonised provinces will be picked before owned provinces, with their scores determined by their rank of harbour and natural feature. If all the provinces are owned then the owner of the province with the lowest score will get an event with the \
 option \
 to \
 sell the province or defend it. If they choose to defend it then the chance of the expedition sender taking the province is their military tech level minus the province's defensive score divided by 10.\\nThe province's defensive score is calculated by mil tech, plus defensive bonus which \

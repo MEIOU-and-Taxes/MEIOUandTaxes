@@ -50,7 +50,7 @@ country_event = {
                         ROOT = { set_country_flag = bubonic_europe }
                     }
                 }
-                2 = {
+                6 = {
                     if = {
                         limit = { 
                             NOT = {
@@ -95,7 +95,7 @@ country_event = {
                         ROOT = { set_country_flag = malaria }
                     }
                 }
-                5 = { 
+                1 = { 
                     
                 }
             }
@@ -137,7 +137,20 @@ country_event = {
                         ROOT = { set_country_flag = malaria }
                     }
                 }
-                3 = { 
+                3 = { # only west African provinces can start it
+                    if = {
+                        limit = { 
+                            NOT = {
+                                contgroup = {
+                                    AND = {
+                                        is_key_equal = { lhs = ID_Cont which = PREV }
+                                        has_province_modifier = RecentPlague1
+                                    }
+                                }
+                            }
+                        }
+                        ROOT = { set_country_flag = smallpox }
+                    }
                 }
             }
         }
@@ -160,7 +173,7 @@ country_event = {
                         ROOT = { set_country_flag = bubonic }
                     }
                 }
-                1 = {
+                3 = {
                     if = {
                         limit = { 
                             NOT = {
@@ -205,17 +218,18 @@ country_event = {
                         ROOT = { set_country_flag = malaria }
                     }
                 }
-                11 = { 
+                9 = { 
                     
                 }
             }
         }
         trigger_switch = { 
             on_trigger = has_country_flag
+            # Pause1-4: days without a new outbreak on the continent, from the smallest to the largest spawn score
             bubonic_europe = { Main_Plague_Spawner_BEurope = { Type=0 } }
-            bubonic =        { Main_Plague_Spawner =         { Type=0 } } 
-            smallpox =       { Main_Plague_Spawner =         { Type=1 } } 
-            typhus =         { Main_Plague_Spawner =         { Type=3 } } 
+            bubonic =        { Main_Plague_Spawner =         { Type=0 SpawnFactor=10 MaxResistance=60 Pause1=1825 Pause2=3650 Pause3=5475 Pause4=7300 } } 
+            smallpox =       { Main_Plague_Spawner =         { Type=1 SpawnFactor=60 MaxResistance=80 Pause1=912 Pause2=1825 Pause3=2737 Pause4=3650 } } 
+            typhus =         { Main_Plague_Spawner =         { Type=3 SpawnFactor=10 MaxResistance=60 Pause1=1825 Pause2=3650 Pause3=5475 Pause4=7300 } } 
             malaria =        { Main_Malaria_Plague_Spawner = { Type=4 } } 
         }
     }
@@ -226,7 +240,7 @@ country_event = {
 }
 
 # America smallpox chain (see America_ContactDisease in SYS-PlagueSpawner.txt)
-# Central America is hit 7-8 years after first contact in Central America / the Caribbean,
+# Central America is hit 25-28 years after first contact in Central America / the Caribbean,
 # or in West America / the Pacific side of Central America (seeds the Pacific coast instead),
 # South America follows 5-10 years after Central. North America is triggered by colonies there.
 country_event = { #central america smallpox
@@ -276,6 +290,7 @@ country_event = { #central america smallpox
         }
         set_global_flag = active_america_plagues
         clr_global_flag = not_camerica_smallpox
+        set_global_flag = america_smallpox_central_hit # timestamp
         # South America follows a few years later
         country_event = { id = Plague_Spawner.2 days = 1825 random = 1825 }
     }
@@ -323,8 +338,8 @@ country_event = { #south america smallpox
 		name = no_localisation
 	}
 }
-#Gets fired from succesful expedition/colony
-province_event = { #north america smallpox
+# Checked every year (on_yearly_pulse): fires once one colonizer holds at least 5 provinces in northern or eastern North America
+country_event = { #north america smallpox
 	id = Plague_Spawner.221
 	title = no_localisation
 	desc = no_localisation
@@ -332,11 +347,40 @@ province_event = { #north america smallpox
 	fire_only_once = yes
 	is_triggered_only = yes
 	hidden = yes
-	trigger = { NOT = { has_province_flag = Plague1 } } # co-infection allowed; if smallpox already active, a later contact can retry
+	trigger = {
+		tag = AAA
+		has_global_flag = not_namerica_smallpox
+		any_country = {
+			America_SalmonellaCarrier = yes # Old World power or colonial nation
+			num_of_owned_provinces_with = {
+				value = 5
+				OR = {
+					superregion = north_america_superregion
+					superregion = east_america_superregion
+				}
+			}
+		}
+	}
 
     immediate = { #iiiincoooomiiing
-        Plague_Spawn = { Type=1 InitInfection=0.5 } # above the 0.2 spread threshold so contact outbreaks can take off
-        America_SmallpoxNews = yes
+        # One seed per superregion, in a colony. A superregion without colonies gets none
+        every_province = {
+            limit = {
+                superregion = east_america_superregion
+                owner = { America_SalmonellaCarrier = yes }
+            }
+            set_province_flag = america_smallpox_zone
+        }
+        America_SmallpoxSeedZone = { Type = 1 }
+        every_province = {
+            limit = {
+                superregion = north_america_superregion
+                owner = { America_SalmonellaCarrier = yes }
+            }
+            set_province_flag = america_smallpox_zone
+        }
+        America_SmallpoxSeedZone = { Type = 1 }
+        clr_global_flag = america_smallpox_seeded
         north_america_superregion = {
             set_key = { lhs = Plague_SpawnChance1 value = 2 }
         }
@@ -529,6 +573,9 @@ country_event = {
             country_event = { id = Plague_Spawner.19 days = 1 }
         }
         central_america_superregion = {
+            limit = {
+                NOT = { region = carribeans_region } # isolated from the mainland, outbreaks there would only block it
+            }
             trigger_switch = {
                 on_trigger = has_terrain
                 
@@ -807,7 +854,7 @@ country_event = {
                         ROOT = { set_country_flag = salmonella_south }
                     }
                 }
-                6 = {
+                4 = {
                     if = {
                         limit = {
                             NOT = {
@@ -819,7 +866,7 @@ country_event = {
                         ROOT = { set_country_flag = malaria_south }
                     }
                 }
-                6 = {
+                4 = {
                     if = {
                         limit = {
                             NOT = {
@@ -831,7 +878,7 @@ country_event = {
                         ROOT = { set_country_flag = malaria_north }
                     }
                 }
-                5 = {
+                1 = {
                 }
             }
         }
@@ -864,7 +911,7 @@ country_event = {
                         ROOT = { set_country_flag = smallpox_south }
                     }
                 }
-                6 = {
+                4 = {
                     if = {
                         limit = {
                             NOT = {
@@ -876,7 +923,7 @@ country_event = {
                         ROOT = { set_country_flag = malaria_south }
                     }
                 }
-                6 = {
+                4 = {
                     if = {
                         limit = {
                             NOT = {
@@ -889,7 +936,7 @@ country_event = {
                     }
                 }
                 
-                5 = {
+                1 = {
                 }
             }
         } 
@@ -931,7 +978,7 @@ country_event = {
                         ROOT = { set_country_flag = malaria_south }
                     }
                 }
-                6 = {
+                4 = {
                     if = {
                         limit = {
                             NOT = {
@@ -943,18 +990,18 @@ country_event = {
                         ROOT = { set_country_flag = malaria_north }
                     }
                 }
-                5 = {
+                1 = {
                 }
             }
         }  
         trigger_switch = { 
             on_trigger = has_country_flag
-            salmonella_north =     { America_Plague_Spawner = { Type=2 cont=north } }
-            salmonella_south =     { America_Plague_Spawner = { Type=2 cont=south } }
-            smallpox_north =       { America_Plague_Spawner = { Type=1 cont=north } }
-            smallpox_south =       { America_Plague_Spawner = { Type=1 cont=south } }
-            malaria_north =        { America_Plague_Spawner = { Type=4 cont=north } } 
-            malaria_south =        { America_Plague_Spawner = { Type=4 cont=south } } 
+            salmonella_north =     { America_Plague_Spawner = { Type=2 cont=north ResistanceFactor=1.5 } }
+            salmonella_south =     { America_Plague_Spawner = { Type=2 cont=south ResistanceFactor=1.5 } }
+            smallpox_north =       { America_Plague_Spawner = { Type=1 cont=north ResistanceFactor=0.2 } }
+            smallpox_south =       { America_Plague_Spawner = { Type=1 cont=south ResistanceFactor=0.2 } }
+            malaria_north =        { America_Plague_Spawner = { Type=4 cont=north ResistanceFactor=1.5 } } 
+            malaria_south =        { America_Plague_Spawner = { Type=4 cont=south ResistanceFactor=1.5 } } 
         }        
     }
 	
@@ -1240,7 +1287,8 @@ country_event = {
 # Smallpox death toll timing: checked once a year, publishes (.17) once both the Central and the South American
 # waves have hit and smallpox has died out in Central and South America. The South wave comes 5-10 years after
 # the Central one, so the toll usually lands some 10-20 years after the first news.
-# Safety: publishes anyway 25 years after counting started (e.g. a wave never fired, or recurrences keep smallpox alive).
+# Safety: publishes anyway 25 years after the Central wave hit (e.g. recurrences keep smallpox alive),
+# or 50 years after counting started if Central America was never contacted (only North America was hit).
 country_event = {
 	id = Plague_Spawner.23
 	title = no_localisation
@@ -1272,7 +1320,11 @@ country_event = {
 							}
 						}
 					}
-					had_global_flag = { flag = america_count_dead1 days = 9125 } # 25 years
+					had_global_flag = { flag = america_smallpox_central_hit days = 9125 } # 25 years
+					AND = {
+						NOT = { has_global_flag = america_central_contact } # no Central wave scheduled
+						had_global_flag = { flag = america_count_dead1 days = 18250 } # 50 years
+					}
 				}
 			}
 			country_event = { id = Plague_Spawner.17 }

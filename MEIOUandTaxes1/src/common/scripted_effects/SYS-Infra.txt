@@ -699,7 +699,7 @@ Infra_SetMaintHelper = {
 			### Actual heuristic for Industry Expansion
 			# Formula for expansion desire for Perceived Profit Margin != 0:
 			# (   33 							)
-			# ( ------ * Profit Margin + 0.2 * Profit Margin ) * 0.15
+			# ( ------ * Profit Margin + 0.3 * Profit Margin ) * 0.15
 			# (  Size							)
 			if = {
 				limit = {
@@ -708,7 +708,7 @@ Infra_SetMaintHelper = {
 				set_key = { lhs = Tmp_2 value = 33 }
 				divide_key = { lhs = Tmp_2 which = Prod_S$slot$Size }
 				multiply_key = { lhs = Tmp_2 which = Tmp_1 }
-				multiply_key = { lhs = Tmp_1 value = 0.2 }
+				multiply_key = { lhs = Tmp_1 value = 0.3 }
 				change_key = { lhs = Tmp_1 which = Tmp_2 }
 			}
 			else_if = {
@@ -725,7 +725,7 @@ Infra_SetMaintHelper = {
 				set_key = { lhs = Tmp_2 value = 33 }
 				divide_key = { lhs = Tmp_2 which = Prod_S$slot$Size }
 				multiply_key = { lhs = Tmp_2 which = Tmp_1 }
-				multiply_key = { lhs = Tmp_1 value = 0.2 }
+				multiply_key = { lhs = Tmp_1 value = 0.3 }
 				change_key = { lhs = Tmp_1 which = Tmp_2 }
 				divide_key = { lhs = Tmp_1 value = 2.0 } # `Industry_NaturalShrinkage_DivisionFactor~value` Balance factor to make shrinkage slower then expansion
 			}
@@ -1428,36 +1428,36 @@ Infra_ShareOfferAgriculture = {
 		limit = {
 			owner = { Rights_Has = { Right=NOGov Lvl=1 } }
 		}
-		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.25 InvNomad=yes Tribal=yes }
-		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.5 }
-	}
-	else_if = {
-		limit = {
-			owner = { Rights_Has = { Right=NOGov Lvl=2 } }
-		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.3 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.45 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_Has = { Right=NOGov Lvl=3 } }
+			owner = { Rights_Has = { Right=NOGov Lvl=2 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.35 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.4 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_Has = { Right=NOGov Lvl=4 } }
+			owner = { Rights_Has = { Right=NOGov Lvl=3 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.4 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.35 }
 	}
 	else_if = {
 		limit = {
-			owner = { Rights_Has = { Right=NOGov Lvl=5 } }
+			owner = { Rights_Has = { Right=NOGov Lvl=4 } }
 		}
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.45 InvNomad=yes Tribal=yes }
 		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.3 }
+	}
+	else_if = {
+		limit = {
+			owner = { Rights_Has = { Right=NOGov Lvl=5 } }
+		}
+		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.5 InvNomad=yes Tribal=yes }
+		Infra_DoSpendHelper = { type = Agriculture class = NO return = Tmp_4 share = 0.25 }
 	}
 	else = {
 		Infra_DoSpendHelper = { type = Agriculture class = SF return = Tmp_1 share = 0.55 InvNomad=yes Tribal=yes }
@@ -1549,8 +1549,9 @@ Infra_ShareOfferIndustrial = {
 			Infra_DoSpendHelper = { type = Industrial class = SF return = Tmp_1 share = 0.25 Tribal=yes }
 		}
 	}
-	else = {
+	else = { # no cottage industry -> peasants own no industry
 		set_key = { lhs = Tmp_1 value = 0 }
+		set_key = { lhs = Building_IndustrialShareSF value = 0 }
 	}
 	Infra_DoSpendHelper = { type = Industrial class = RE return = Tmp_2 share = 0.65 Tribal=yes }
 	set_key = { lhs = Tmp_3 value = 0 }
@@ -2578,7 +2579,7 @@ Infra_DoIncomeInfra = {
 				limit = {
 					always = $freedom$
 				}
-				change_key = { lhs = Tmp_0 value = -25 }
+				change_key = { lhs = Tmp_0 value = -15 }
 				change_key = { lhs = Tmp_0 which = $class$_Freedom } 
 			}
 		]
@@ -2588,33 +2589,26 @@ Infra_DoIncomeInfra = {
 				limit = {
 					always = $charter_RE$
 				}
+				change_key = { lhs = Tmp_0 value = 25 }
 				if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=1 } } }
 					change_key = { lhs = Tmp_0 value = 15 }
 				}
 				else_if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=2 } } }
-					change_key = { lhs = Tmp_0 value = 12.5 }
-				}
-				else_if = {
-					limit = { owner = { Rights_Has = { Right=BGGov Lvl=3 } } }
 					change_key = { lhs = Tmp_0 value = 10 }
 				}
 				else_if = {
-					limit = { owner = { Rights_Has = { Right=BGGov Lvl=4 } } }
+					limit = { owner = { Rights_Has = { Right=BGGov Lvl=5 } } }
 					change_key = { lhs = Tmp_0 value = -5 }
 				}
 				else_if = {
-					limit = { owner = { Rights_Has = { Right=BGGov Lvl=5 } } }
-					change_key = { lhs = Tmp_0 value = -10 }
-				}
-				else_if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=6 } } }
-					change_key = { lhs = Tmp_0 value = -15 }
+					change_key = { lhs = Tmp_0 value = -7.5 }
 				}
 				else_if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=7 } } }
-					change_key = { lhs = Tmp_0 value = -20 }
+					change_key = { lhs = Tmp_0 value = -10 }
 				}
 			}
 		]
@@ -2625,19 +2619,11 @@ Infra_DoIncomeInfra = {
 				}
 				if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=1 } } }
-					change_key = { lhs = Tmp_0 value = -5.0 }
+					change_key = { lhs = Tmp_0 value = -10.0 }
 				}
 				else_if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=2 } } }
 					change_key = { lhs = Tmp_0 value = -5.0 }
-				}
-				else_if = {
-					limit = { owner = { Rights_Has = { Right=BGGov Lvl=3 } } }
-					change_key = { lhs = Tmp_0 value = -5.0 }
-				}
-				else_if = {
-					limit = { owner = { Rights_Has = { Right=BGGov Lvl=4 } } }
-					change_key = { lhs = Tmp_0 value = -2.5 }
 				}
 				else_if = {
 					limit = { owner = { Rights_Has = { Right=BGGov Lvl=5 } } }
@@ -2667,9 +2653,6 @@ Infra_DoIncomeInfra = {
 				multiply_key = { lhs = Tmp_0 which = Tmp_1 } 
 			}
 		]
-
-		multiply_key = { lhs = Tmp_0 which = $class$_Wealth }
-		
 		if = {
 			limit = {
 				check_key = { lhs = Tmp_0 value = 0.01 }
@@ -2684,13 +2667,13 @@ Infra_DoIncomeInfra = {
 				#Corlis: changes from a division, ingore the div name
 				[[commercial_div] 
 					multiply_key = { lhs = Tmp_0 value = $commercial_div$ }
-					multiply_key = { lhs = Tmp_0 value = 0.1 } 
 				]
 			}
 			else = {
 				multiply_key = { lhs = Tmp_0 value = $div$ } #Corlis: no longer a division
-				multiply_key = { lhs = Tmp_0 value = 0.1 }
 			}
+			multiply_key = { lhs = Tmp_0 which = $class$_Wealth }
+			multiply_key = { lhs = Tmp_0 value = 0.1 }
 			if = {
 				limit = {
 					check_key = { lhs = Tmp_0 value = 0.01 }

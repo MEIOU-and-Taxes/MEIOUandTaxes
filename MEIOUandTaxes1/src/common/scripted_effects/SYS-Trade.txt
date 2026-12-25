@@ -4286,6 +4286,8 @@ TN_SetTradeIncome = {
 						multiply_key = { lhs = Public_Tmp1 value = 2.5 }
 					}
 
+                    set_key = { lhs = SF_IncomeTradeValue value = 0 }
+                    set_key = { lhs = NM_IncomeTradeValue value = 0 }
                     set_key = { lhs = RE_IncomeTradeValue which = Public_Tmp1 }
                     set_key = { lhs = NO_IncomeTradeValue which = Public_Tmp1 }
                     set_key = { lhs = BG_IncomeTradeValue which = Public_Tmp1 }
@@ -4505,6 +4507,11 @@ TN_DoIncomeSpending = {
     TN_CalcFulfillType = { class = NO DirectBuy1=yes DirectBuy2=yes DirectBuy4=yes DirectBuy5=yes }
     TN_CalcFulfillType = { class = BG }
     TN_CalcFulfillType = { class = CL DirectBuy1=yes DirectBuy2=yes DirectBuy4=yes DirectBuy5=yes }
+    set_key = { lhs = Tax_Tmp0 value = 0 }
+    set_key = { lhs = Tax_Tmp1 value = 0 }
+    set_key = { lhs = Tax_Tmp2 value = 0 }
+    set_key = { lhs = Tax_Tmp3 value = 0 }
+    set_key = { lhs = Tax_Tmp4 value = 0 }
 	
     ## Calculate different aggregates of fulfilment as weighted average
 	TN_CalcFulfillAggregateAverage = {
@@ -4668,6 +4675,23 @@ TN_SetIncome = {
     change_key = { lhs = BG_Income which = BG_IncomePrp }
     change_key = { lhs = CL_Income which = CL_IncomePrp }
 
+    # To prevent leak, when no city/residents, move RE share to SF (or NO if there are no SF) and BG share to Nobles
+    if = {
+        limit = {
+            NOT = { has_province_flag = City_Present }
+        }
+        if = {
+            limit = { check_key = { lhs = SF_Total value = 0.001 } }
+            change_key = { lhs = SF_IncomeTradeValue which = RE_IncomeTradeValue }
+        }
+        else = {
+            change_key = { lhs = NO_IncomeTradeValue which = RE_IncomeTradeValue }
+        }
+        change_key = { lhs = NO_IncomeTradeValue which = BG_IncomeTradeValue }
+        set_key = { lhs = RE_IncomeTradeValue value = 0 }
+        set_key = { lhs = BG_IncomeTradeValue value = 0 }
+    }
+
     # Trade Magic Money
     change_key = { lhs = SF_Income which = SF_IncomeTradeValue }
     change_key = { lhs = NM_Income which = NM_IncomeTradeValue }
@@ -4707,6 +4731,7 @@ TN_SetIncome = {
 		if = { # Corlis: As improvement, make a new key and then make it proper in SYS-Prov_Misc where corruption is calculated
 		   limit = {
 				Privilege_Has = { Privilege=BGLicensing Lvl=0 }
+                has_province_flag = City_Present # makes sure residents exist...
 			}
 			set_key = { lhs = Tmp_8 which = NO_IncomeCrpt }
 			change_key = { lhs = Tmp_8 which = BG_IncomeCrpt }
@@ -4730,6 +4755,21 @@ TN_SetIncome = {
 		}
 	
 	# Trade Company Dividends
+    if = { # Without City aka no Residents
+        limit = {
+            NOT = { has_province_flag = City_Present }
+        }
+        if = {
+            limit = { check_key = { lhs = SF_Total value = 0.001 } }
+            change_key = { lhs = SF_TCDividend which = RE_TCDividend }
+        }
+        else = {
+            change_key = { lhs = NO_TCDividend which = RE_TCDividend }
+        }
+        change_key = { lhs = NO_TCDividend which = BG_TCDividend }
+        set_key = { lhs = RE_TCDividend value = 0 }
+        set_key = { lhs = BG_TCDividend value = 0 }
+    }
     change_key = { lhs = SF_Income which = SF_TCDividend }
     change_key = { lhs = NM_Income which = NM_TCDividend }
     change_key = { lhs = RE_Income which = RE_TCDividend }
@@ -5344,7 +5384,7 @@ TN_CalcFulfillType = {
         set_key = { lhs = Tax_Tmp0 value = 0 }
         change_key = { lhs = Tax_Tmp0 which = Tmp_3 }
         change_key = { lhs = Tax_Tmp0 which = Public_Tmp1 }
-        change_key = { lhs = Tax_Tmp0 which = Tmp_5 }
+        change_key = { lhs = Tax_Tmp0 which = Tmp_4 }
         set_key = { lhs = Tax_Tmp1 which = Tmp_3 }
         if = {
             limit = { check_key = { lhs = Tax_Tmp1 value = 0.001 } }

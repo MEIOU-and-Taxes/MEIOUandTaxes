@@ -840,11 +840,12 @@ country_event = {
 
 					# Set spending of Classes to Infra (Pathing, Harbourage, etc). Add that spending into the infra as Infra_Income
 					# Infra_Income is basically how much money is being injected into the infrastructure.
-					Infra_DoIncomeInfra = { class = NO div = 0.11  power = yes antinomad = yes	 commercial = yes commercial_div = 0.130 } # Corlis: It was a division, changed the math behind it
-					Infra_DoIncomeInfra = { class = BG div = 0.175  power = yes charter_BG = yes commercial = yes commercial_div = 0.200 }
-					Infra_DoIncomeInfra = { class = CL div = 0.100  power = yes 				 commercial = no  commercial_div = 0.115 }
-					Infra_DoIncomeInfra = { class = SF div = 0.055 			  	freedom = yes 	 commercial = yes commercial_div = 0.065 }
-					Infra_DoIncomeInfra = { class = RE div = 0.055 			  	charter_RE = yes commercial = yes commercial_div = 0.070 }
+					Infra_DoIncomeInfra = { class = NO div = 0.125  power = yes antinomad = yes	 commercial = yes commercial_div = 0.17 } # Corlis: It was a division, changed the math behind it
+					Infra_DoIncomeInfra = { class = BG div = 0.175  power = yes charter_BG = yes commercial = yes commercial_div = 0.225 }
+					Infra_DoIncomeInfra = { class = CL div = 0.135  power = yes 				 commercial = yes commercial_div = 0.17 }
+					Infra_DoIncomeInfra = { class = SF div = 0.100			  	freedom = yes 	 commercial = yes commercial_div = 0.125 }
+					# Because Residents dont have a powerscaler, like estates or serf with freedom, baserate of residents is significantly higher
+					Infra_DoIncomeInfra = { class = RE div = 0.16 			  	charter_RE = yes commercial = yes commercial_div = 0.20 }
 
 					set_key = { lhs = Infra_StateSpend value = 0 }
 
@@ -1578,12 +1579,6 @@ country_event = {
 					Prov_Main = yes
 				}
 			}
-			every_country = {
-				limit = {
-					isValidCountry = yes
-				}
-				Nat_SumStats = yes # sum up variables at national level
-			}
 		}
     }
 
@@ -1665,12 +1660,11 @@ country_event = {
 					isValidCountry = yes
 				}
 				Ruler_Calc = yes
-				Nat_Main = yes
-				#Nat_StateCrpt = yes
+				Nat_MainCalc = yes
 				Stat_CountrySet = yes
+				#Nat_StateCrpt = yes
 				FC_Census = yes
-				StatePropertyEffect = yes
-				
+
 				#Desire_DoGainAnnual = { type = NO }
 				#Desire_DoGainAnnual = { type = BG }
 				#Desire_DoGainAnnual = { type = CL }
@@ -1681,8 +1675,40 @@ country_event = {
 						NOT = { has_global_flag = POP_Sim }
 					}
 					Combat_Penalties = yes
-					
-				}				
+
+				}
+			}
+		}
+	}
+
+	option = {
+		name = no_localisation
+	}
+}
+country_event = {
+    id = POP_Census.0025
+    title = no_localisation
+    desc = no_localisation
+	picture = MEIOU_AND_TAXES_eventPicture
+
+    hidden = yes
+
+    is_triggered_only = yes
+
+	immediate = {
+		hidden_effect = {
+			every_country = {
+				limit = {
+					isValidCountry = yes
+				}
+				Nat_SumStats = yes
+				StatePropertyEffect = yes
+				if = {
+					limit = {
+						ai = no
+					}
+					Nat_Display = yes
+				}
 			}
 		}
 	}
@@ -3302,6 +3328,7 @@ country_event = { # Performance testing
 				country_event = { id = SYS_Pulse.009 days = 25 }
 				country_event = { id = POP_Census.1102 days = 26 }
 				country_event = { id = POP_Census.107 days = 27 }
+				country_event = { id = POP_Census.0025 days = 28 }
 			}
 		}
     }
@@ -3323,7 +3350,14 @@ country_event = {
 
     immediate = {
 		hidden_effect = {
-			Nat_Main = yes
+			Nat_MainCalc = yes
+			Nat_SumStats = yes
+			if = {
+				limit = {
+					ai = no
+				}
+				Nat_Display = yes
+			}
 		}
 	}
 
