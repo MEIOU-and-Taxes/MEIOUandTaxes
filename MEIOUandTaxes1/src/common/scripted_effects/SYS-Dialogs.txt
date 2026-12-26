@@ -1,0 +1,64 @@
+# Dialogs that keep their provinces and settings in flags and keys: one of a type at a time (country scope). $type$ =
+# Construct (upgrade questions, construction), Prod (new industries), DG (missionaries). $type$_Open stands from the
+# first question to the real end, sub-menus included; $type$_Selected marks the provinces it is for, $type$_NoPins says
+# that only these count. Orders given meanwhile wait and are asked when it ends
+Dialog_Open = {
+	clr_country_flag = $type$_Open
+	set_country_flag = $type$_Open
+}
+Dialog_Deselect = {
+	every_owned_province = { clr_province_flag = $type$_Selected }
+	every_subject_country = {
+		limit = { ai = yes }
+		every_owned_province = { clr_province_flag = $type$_Selected }
+	}
+	clr_country_flag = $type$_NoPins
+}
+# asks for waiting orders the next day, once for all of them
+Dialog_Queue = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_country_flag = $type$_Queued }
+				had_country_flag = { flag = $type$_Queued days = 5 }
+			}
+		}
+		clr_country_flag = $type$_Queued
+		set_country_flag = $type$_Queued
+		country_event = { id = $event$ days = 1 }
+	}
+}
+Construct_DialogEnd = {
+	Dialog_Deselect = { type = Construct }
+	clr_country_flag = Construct_Open
+	if = {
+		limit = {
+			OR = {
+				Fastbuilder_Ordered = { type = 1 }
+				Fastbuilder_Ordered = { type = 2 }
+				Fastbuilder_Ordered = { type = 3 }
+				Fastbuilder_Ordered = { type = 4 }
+				Fastbuilder_Ordered = { type = 5 }
+				Fastbuilder_Ordered = { type = 6 }
+				Fastbuilder_Ordered = { type = 7 }
+			}
+		}
+		Dialog_Queue = { type = Construct event = autobuilder_events.008 }
+	}
+}
+Prod_DialogEnd = {
+	Dialog_Deselect = { type = Prod }
+	clr_country_flag = Prod_Open
+	if = {
+		limit = { any_owned_province = { has_province_flag = Prod_Ordered } }
+		Dialog_Queue = { type = Prod event = mtui_infra.2 }
+	}
+}
+DG_DialogEnd = {
+	Dialog_Deselect = { type = DG }
+	clr_country_flag = DG_Open
+	if = {
+		limit = { any_owned_province = { has_province_flag = DG_Ordered } }
+		Dialog_Queue = { type = DG event = mtui_infra.3 }
+	}
+}
