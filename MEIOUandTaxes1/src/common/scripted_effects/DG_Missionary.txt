@@ -345,6 +345,59 @@ AvailableMissionariesCount = {
 	}
 }
 
+# Country scope, before $number$ missionaries are sent from the dialog: they come on top of those already at work, and go
+# to the dialog's provinces (DG_Selected), not to others still waiting from an earlier one (DG_ReleaseProvinces: after)
+DG_AssignMissionaries = {
+	set_key = { lhs = AssignedMissionaries value = $number$ }
+	every_owned_province = {
+		limit = {
+			OR = {
+				has_missionary = yes
+				has_province_modifier = minority_missionary
+			}
+			OR = {
+				has_province_flag = convert_50
+				has_province_flag = convert_90
+			}
+		}
+		owner = { change_key = { lhs = AssignedMissionaries value = 1 } }
+	}
+	if = {
+		limit = { check_key = { lhs = AssignedMissionaries value = 10 } }
+		set_key = { lhs = AssignedMissionaries value = 10 }
+	}
+	every_owned_province = {
+		limit = {
+			NOT = { has_province_flag = DG_Selected }
+			has_missionary = no
+			NOT = { has_province_modifier = minority_missionary }
+		}
+		if = {
+			limit = { has_province_flag = convert_50 }
+			clr_province_flag = convert_50
+			set_province_flag = DG_Hold50
+		}
+		if = {
+			limit = { has_province_flag = convert_90 }
+			clr_province_flag = convert_90
+			set_province_flag = DG_Hold90
+		}
+	}
+}
+DG_ReleaseProvinces = {
+	every_owned_province = {
+		if = {
+			limit = { has_province_flag = DG_Hold50 }
+			clr_province_flag = DG_Hold50
+			set_province_flag = convert_50
+		}
+		if = {
+			limit = { has_province_flag = DG_Hold90 }
+			clr_province_flag = DG_Hold90
+			set_province_flag = convert_90
+		}
+	}
+}
 SendingAvailableMissionaries = {
 	if = {
 		limit = { UnassignedMissionaries = yes }

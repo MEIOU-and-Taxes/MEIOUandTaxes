@@ -21,16 +21,7 @@ Construct_Calc = {
         
 		if = {
 			limit = {
-			    OR = {
-				has_province_flag = UI_Select
-				has_province_flag = Autobuilder_Selected_1
-				has_province_flag = Autobuilder_Selected_2
-				has_province_flag = Autobuilder_Selected_3
-				has_province_flag = Autobuilder_Selected_4
-				has_province_flag = Autobuilder_Selected_5
-				has_province_flag = Autobuilder_Selected_6
-				has_province_flag = Autobuilder_Selected_7
-				}
+				Construct_IsSelected = yes
 			}
 			if = {
 				limit = {
@@ -84,10 +75,7 @@ Construct_CalcBuildingHelper = {
 		if = { # Simple raw numbers
 			limit = {
 				check_key = { lhs = Construct_Amount value = 1 }
-				OR = {
-					owner = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } }
-					overlord = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } }
-				}
+				ROOT = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } } # the country that builds, not the owner
 			}
 			multiply_key = { lhs = Construct_Amount value = 0.001 } # an absolute number of buildings, no decimals
 			multiply_key = { lhs = Construct_Amount value = 1000 }
@@ -116,10 +104,7 @@ Construct_CalcBuildingHelper = {
 		}
 		else_if = { # % of current (25% more, 50% more)
 			limit = {
-				OR = {
-					owner = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } }
-					overlord = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } }
-				}
+				ROOT = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } } # the country that builds, not the owner
 			}
 			set_key = { lhs = Construct_Cost which = Building_$type$ }
 			multiply_key = { lhs = Construct_Cost which = Construct_Amount }
@@ -287,10 +272,7 @@ Construct_CalcInfraHelper = {
 		subtract_key = { lhs = Construct_Amount value = 1 }
 		if = { # Build up to X rank
 			limit = {
-				OR = {
-					owner = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } }
-					overlord = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } }
-				}
+				ROOT = { is_key_equal = { lhs = Construct_TypeToggle value = 0 } } # the country that builds, not the owner
 			}
 			
 			Infra_GetGoal$type$ = { return=Construct_Cost inp=Construct_Amount }
@@ -314,10 +296,7 @@ Construct_CalcInfraHelper = {
 		}
 		else_if = { # Build X rank
 			limit = {
-				OR = {
-					owner = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } }
-					overlord = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } }
-				}
+				ROOT = { is_key_equal = { lhs = Construct_TypeToggle value = 1 } } # the country that builds, not the owner
 			}
 
 			# Infra_GetGoal$type$ = { return=Construct_Cost inp=Construct_Amount }
@@ -411,7 +390,7 @@ Construct_Build = {
 			OR = {
 				owned_by = ROOT
 				owner = { 
-					is_non_sovereign_subject_trigger = yes
+					is_subject_other_than_tributary_trigger = yes
 					is_subject_of = ROOT
 				}
 			}
@@ -441,6 +420,7 @@ Construct_Build = {
 				is_key_equal = { lhs = Construct_Type value = 3 }
 			}
 			Construct_BuildInfra = yes
+			Infra_UIRefresh = yes # the Infrastructure window: the fund after the payment
 		}
 		
 		# Clear it all
