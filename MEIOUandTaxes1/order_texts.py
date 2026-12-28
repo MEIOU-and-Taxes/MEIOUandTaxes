@@ -5,8 +5,10 @@
 #  - leaves out the number formats of 00-locs.txt that nothing uses (keys_2 writes them for every key)
 #  - moves the defined texts of the interface's text boxes to 00-0_first.txt, which loads before all other files
 import os, re, glob
+from concurrent.futures import ThreadPoolExecutor
 
 FIRST = '00-0_first.txt'
+NO_TEXTS = [ 'gfx', 'history', 'map', 'music', 'sound', os.path.join( 'common', 'countries' ), os.path.join( 'common', 'units' ) ] # thousands of files that never name a defined text
 py_text = re.compile( r'\bdefined_text\s*=\s*\{' )
 py_name = re.compile( r'\bname\s*=\s*"?([^\s"{}]+)' )
 py_lockey = re.compile( r'\blocalisation_key\s*=\s*"?([^\s"{}]+)' )
@@ -56,6 +58,17 @@ def blocks( text, start ):
 def words_in_brackets( text ):
 	return [ w for m in re.findall( r'\[([^\]\[\n]{1,200})\]', text ) for w in re.findall( r'[\w\-]+', m ) ]
 
+def text_files( build ):
+	skip = { os.path.join( build, d ) for d in NO_TEXTS }
+	for folder, folders, names in os.walk( build ):
+		folders[:] = [ d for d in folders if os.path.join( folder, d ) not in skip ]
+		for name in names:
+			if name.endswith( ( '.txt', '.yml', '.gui' ) ) and '00-POP_Init' not in name:
+				yield os.path.join( folder, name )
+
+def read_text( path ):
+	return path, read( path, 'utf-8-sig' if path.endswith( '.yml' ) else 'latin-1' )
+
 def order_texts( build='build' ):
 	print( 'Ordering defined texts...' )
 	folder = os.path.join( build, 'customizable_localization' )
@@ -69,22 +82,17 @@ def order_texts( build='build' ):
 	loc = {}
 	used = set()
 	built = [] # names a script puts together: GV_$key$
-	for path in glob.glob( os.path.join( build, '**', '*' ), recursive=True ):
-		if not path.endswith( ( '.txt', '.yml', '.gui' ) ) or '00-POP_Init' in path:
-			continue
-		if path.endswith( '.yml' ):
-			text = read( path, 'utf-8-sig' )
+	with ThreadPoolExecutor() as pool: # opening a file can take long, waiting for several at once does not
+		for path, text in pool.map( read_text, text_files( build ) ):
 			if path.endswith( '_l_english.yml' ):
 				loc.update( py_loc.findall( text ) )
 			if os.path.basename( path ) == '00-locs_l_english.yml':
 				continue # the formats' own texts
-		else:
-			text = files.get( path ) or read( path )
-		used.update( words_in_brackets( text ) )
-		for m in re.findall( r'\[([^\]\[\n]*\$[^\]\[\n]*)\]', text ):
-			for w in re.findall( r'[\w$\-]*\$[\w$\-]*', m ):
-				if re.sub( r'\$\w*\$|\$', '', w ):
-					built.append( re.compile( re.sub( r'\\\$\w*\\\$', '.*', re.escape( w ) ) ) )
+			used.update( words_in_brackets( text ) )
+			for m in re.findall( r'\[([^\]\[\n]*\$[^\]\[\n]*)\]', text ):
+				for w in re.findall( r'[\w$\-]*\$[\w$\-]*', m ):
+					if re.sub( r'\$\w*\$|\$', '', w ):
+						built.append( re.compile( re.sub( r'\\\$\w*\\\$', '.*', re.escape( w ) ) ) )
 
 	# number formats in use, with the formats those are made of
 	alive = { n for n in texts if n in used or not n.startswith( 'GV' ) or any( p.fullmatch( n ) for p in built ) }
