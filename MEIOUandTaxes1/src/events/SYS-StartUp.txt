@@ -2226,6 +2226,7 @@ country_event = {
                 country_event = { id = POP_Init.003 }
                 ## load additional prov data
                 country_event = { id = distance_calc.1 }  # Reset province position values from generated files
+                country_event = { id = POP_StartUp.013 } # Refresh port-to-sea distances from current map
                 country_event = { id = POP_Rugged.001 } 
                 ### startup for post-sim
                 country_event = { id = POP_StartUp.019 } 
@@ -2409,20 +2410,18 @@ country_event = {
                 has_port = yes
             }
 
+            set_key = { lhs = Land_PSea value = 0 }
             sea_zone = {
                 PREV = {
                     set_key = { lhs = Coord_SeaX which = PREV }
-
                     set_key = { lhs = Coord_SeaY which = PREV }
                 }
-            }
-
-            distance_2d_effect = {
-                which = Land_PSea
-                which_x1 = Coord_PortX
-                which_y1 = Coord_PortY
-                which_x2 = Coord_SeaX
-                which_y2 = Coord_SeaY
+                if = {
+                    limit = { PREV = { NOT = { has_province_flag = CE_GeoNoPort } } }
+                    ce_geographic_distance_effect = { which = Land_PSea who = PREV from = CE_GeoPort to = CE_Geo rawfrom = Coord_Port rawto = Coord_Sea }
+                    PREV = { set_key = { lhs = Land_PSea which = PREV } }
+                    set_key = { lhs = Land_PSea value = 0 }
+                }
             }
         }
     }
