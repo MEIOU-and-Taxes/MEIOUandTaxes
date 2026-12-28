@@ -354,7 +354,14 @@ Prod_SetPrpIncome = {
         limit = {
             check_key = { lhs = Building_$type$ value = 0.001 }
         }
+        # Retain fractional owner proceeds until after applying holdings.
+        # Maximum scaled positive pool < 1,000,000; substantial native headroom.
+        set_key = { lhs = Tmp_1 value = 1 }
+        if = { limit = { NOT = { check_key = { lhs = Building_$type$Income value = 1000 } } } set_key = { lhs = Tmp_1 value = 1000 } }
+        else_if = { limit = { NOT = { check_key = { lhs = Building_$type$Income value = 10000 } } } set_key = { lhs = Tmp_1 value = 100 } }
+        else_if = { limit = { NOT = { check_key = { lhs = Building_$type$Income value = 100000 } } } set_key = { lhs = Tmp_1 value = 10 } }
         set_key = { lhs = Tmp_0 which = Building_$type$Income }
+        multiply_key = { lhs = Tmp_0 which = Tmp_1 }
         divide_key = { lhs = Tmp_0 which = Building_$type$ }
 
         Prod_SetPrpIncomeHelper = { class = SF type = $type$ }
@@ -374,6 +381,7 @@ Prod_SetPrpIncomeHelper = {
         }
         set_key = { lhs = $class$_Income$type$ which = Tmp_0 }
         multiply_key = { lhs = $class$_Income$type$ which = $class$_$type$ }
+        divide_key = { lhs = $class$_Income$type$ which = Tmp_1 }
         change_key = { lhs = $class$_IncomePrp which = $class$_Income$type$ }
     }
 }
