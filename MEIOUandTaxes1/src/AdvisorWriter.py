@@ -168,7 +168,7 @@ for key in advisors.keys():
 		elif(Faction == 'BU'):
 			FactionIcon = "£estate_bureaucracy_icon_small£"
 
-		AdvisorsL += """ {Codename}_{Faction}:2 "{gen_title} ({FactionIcon} Faction)"
+		AdvisorsL += """ {Codename}_{Faction}:2 "{gen_title} {FactionIcon}"
  {Codename}_{Faction}_desc:2 "{gen_desc}"
 """.format(Codename=Codename, Faction=Faction,  FactionIcon = FactionIcon, gen_title = GenTitle, gen_desc = GenDesc)
 		if(Faction == 'BG'):
