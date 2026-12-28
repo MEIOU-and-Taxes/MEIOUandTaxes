@@ -3720,7 +3720,7 @@ Prov_DoTaxBU = {
 				multiply_key = { lhs = Tax_TmpBase value = 0.01 }
 			}
 
-			Tax_CalcClass = { building=yes Class=SF TaxBase=WealthResources TaxType=Land Bureau=yes }
+			Tax_CalcClass = { building=yes Class=SF TaxBase=WealthResources TaxType=Land Bureau=yes RateRelief=yes }
 			Tax_CalcClass = { building=yes Class=RE TaxBase=WealthResources TaxType=Land Bureau=yes }
 			Tax_CalcClass = { building=yes Class=NO TaxBase=WealthResources Notable=yes TaxType=Land Bureau=yes }
 			Tax_CalcClass = { building=yes Class=BG TaxBase=WealthResources Notable=yes TaxType=Land Burgher=yes Bureau=yes }
@@ -4153,7 +4153,7 @@ Prov_DoTaxBU = {
 		multiply_key = { lhs = Tax_TmpBase which = BU_PrpResources } # Proportionate to state land
 		multiply_key = { lhs = Tax_TmpBase value = 0.01 } # 0-100 scale -> 0-1 scale
 
-		Tax_CalcClass = { building=yes Class=SF TaxBase=Income TaxType=Rents Bureau=yes }
+		Tax_CalcClass = { building=yes Class=SF TaxBase=Income TaxType=Rents Bureau=yes RateRelief=yes }
 
 		if = {
 			limit = {
@@ -4616,6 +4616,20 @@ Tax_CalcClass = {
 			}
 			change_key = { lhs = TaxD_$TaxType$High which = Tmp_1 }			
 			multiply_key = { lhs = Tmp_1 which = Tax_TmpScalar }
+		}
+		]
+		## less the higher its rate: x (1 - 0.3 * rate), up to -30%
+		# Protects against overexploitation in small realms and small provinces
+		[[RateRelief]
+		if = {
+			limit = {
+				always = $RateRelief$
+			}
+			set_key = { lhs = Tmp_9 which = Tax_TmpScalar }
+			multiply_key = { lhs = Tmp_9 value = -0.3 }
+			change_key = { lhs = Tmp_9 value = 1 }
+			multiply_key = { lhs = Tmp_1 which = Tmp_9 }
+			set_key = { lhs = Tmp_9 value = 0 }
 		}
 		]
 		### actually deduct tax
