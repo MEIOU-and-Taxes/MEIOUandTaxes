@@ -1,9 +1,61 @@
 # Author: Phlopsi
 # Modified by Corlis
 
+# Corrected short-edge distance in equatorial map units. Half-radius vectors
+# avoid fixed-point squared-distance overflow even for antipodal endpoints.
+# Legacy fallback preserves existing saves until province data is refreshed.
+ce_geographic_distance_effect = {
+	if = {
+		limit = {
+			has_province_flag = CE_GeoReady
+			$who$ = { has_province_flag = CE_GeoReady }
+		}
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX which = $from$X }
+			set_key = { lhs = CE_GeoOtherY which = $from$Y }
+			set_key = { lhs = CE_GeoOtherZ which = $from$Z }
+		}
+		set_key = { lhs = CE_GeoOtherX which = $who$ }
+		set_key = { lhs = CE_GeoOtherY which = $who$ }
+		set_key = { lhs = CE_GeoOtherZ which = $who$ }
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX value = 0 }
+			set_key = { lhs = CE_GeoOtherY value = 0 }
+			set_key = { lhs = CE_GeoOtherZ value = 0 }
+		}
+		subtract_key = { lhs = CE_GeoOtherX which = $to$X }
+		multiply_key = { lhs = CE_GeoOtherX which = CE_GeoOtherX }
+		subtract_key = { lhs = CE_GeoOtherY which = $to$Y }
+		multiply_key = { lhs = CE_GeoOtherY which = CE_GeoOtherY }
+		subtract_key = { lhs = CE_GeoOtherZ which = $to$Z }
+		multiply_key = { lhs = CE_GeoOtherZ which = CE_GeoOtherZ }
+		set_key = { lhs = $which$ which = CE_GeoOtherX }
+		change_key = { lhs = $which$ which = CE_GeoOtherY }
+		change_key = { lhs = $which$ which = CE_GeoOtherZ }
+		sqrt_effect = { which = $which$ }
+		multiply_key = { lhs = $which$ value = 2 }
+	}
+	else = {
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX which = $rawfrom$X }
+			set_key = { lhs = CE_GeoOtherY which = $rawfrom$Y }
+		}
+		set_key = { lhs = CE_GeoOtherX which = $who$ }
+		set_key = { lhs = CE_GeoOtherY which = $who$ }
+		$who$ = {
+			set_key = { lhs = CE_GeoOtherX value = 0 }
+			set_key = { lhs = CE_GeoOtherY value = 0 }
+		}
+		distance_2d_effect = { which = $which$ which_x1 = CE_GeoOtherX which_y1 = CE_GeoOtherY which_x2 = $rawto$X which_y2 = $rawto$Y }
+	}
+	set_key = { lhs = CE_GeoOtherX value = 0 }
+	set_key = { lhs = CE_GeoOtherY value = 0 }
+	set_key = { lhs = CE_GeoOtherZ value = 0 }
+}
+
 ce_get_cost_land = {
-	#Base travel time
-	set_key = { lhs = $return$ value = 12.0 }
+	# Base travel time per map unit (7.1 km), 20 points = 1 day: about 14 km a day on open flat land without roads
+	set_key = { lhs = $return$ value = 10.0 }
     multiply_key = { lhs = $return$ which = Modi_CE }
 
 	if = { # Nomads have bonus CE reduction on certain terrains, this scales down with higher infrastructure
@@ -15,7 +67,7 @@ ce_get_cost_land = {
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 6 } } set_key = { lhs = CE_Tmp2 value = 0.90 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 5 } } set_key = { lhs = CE_Tmp2 value = 0.85 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 4 } } set_key = { lhs = CE_Tmp2 value = 0.80 } }
-		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 3 } } set_key = { lhs = CE_Tmp2 value = 0.75 } }
+		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 3 } } set_key = { lhs = CE_Tmp2 value = 0.70 } }
 		else_if = { limit = { is_key_equal = { lhs = Infra_Pathing value = 2 } } set_key = { lhs = CE_Tmp2 value = 0.60 } }
 
 		# Apply pathing "nerf" effect
@@ -69,7 +121,13 @@ ce_get_cost_port_embark = {
 ce_get_cost_port_to = {
 	ce_get_cost_land = { return = $return$ }
 
-	multiply_key = { lhs = $return$ which = Land_PPort }
+	if = {
+		limit = { has_province_flag = CE_GeoReady }
+		multiply_key = { lhs = $return$ which = CE_GeoPortDistance }
+	}
+	else = {
+		multiply_key = { lhs = $return$ which = Land_PPort }
+	}
 	multiply_key = { lhs = $return$ which = Modi_CEEmbark }
 }
 
@@ -79,21 +137,7 @@ export_province_distance_sea_zone_effect = {
 		limit = {
 			$who$ = { is_sea = yes }
 		}
-		$who$ = {
-			set_key = { lhs = tv_sea_zone_x_other which = Coord_SeaX }
-			set_key = { lhs = tv_sea_zone_z_other which = Coord_SeaY }
-		}
-
-		set_key = { lhs = tv_sea_zone_x_other which = $who$ }
-		set_key = { lhs = tv_sea_zone_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_sea_zone_x_other
-			which_y1 = tv_sea_zone_z_other
-			which_x2 = Coord_SeaX
-			which_y2 = Coord_SeaY
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_Sea rawto = Coord_Sea }
 
 		if = {
 			limit = {
@@ -108,7 +152,7 @@ export_province_distance_sea_zone_effect = {
 					region = baltic_sea_region
 				}
 			}
-			multiply_key = { lhs = $which$ value = 0.6 }
+			multiply_key = { lhs = $which$ value = 0.8 }
 		}
 		if = {
 			limit = {
@@ -123,24 +167,10 @@ export_province_distance_sea_zone_effect = {
 	}
 	else_if = {
 		limit = {
-			$who$ = { has_port = yes }
+			$who$ = { has_port = yes NOT = { has_province_flag = CE_GeoNoPort } }
 		}
 
-		$who$ = {
-			set_key = { lhs = tv_port_x_other which = Coord_PortX }
-			set_key = { lhs = tv_port_z_other which = Coord_PortY }
-		}
-
-		set_key = { lhs = tv_port_x_other which = $who$ }
-		set_key = { lhs = tv_port_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_port_x_other
-			which_y1 = tv_port_z_other
-			which_x2 = Coord_SeaX
-			which_y2 = Coord_SeaY
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_GeoPort to = CE_Geo rawfrom = Coord_Port rawto = Coord_Sea }
 
 		if = {
 			limit = {
@@ -155,7 +185,7 @@ export_province_distance_sea_zone_effect = {
 					region = baltic_sea_region
 				}
 			}
-			multiply_key = { lhs = $which$ value = 0.6 }
+			multiply_key = { lhs = $which$ value = 0.8 }
 		}
 		if = {
 			limit = {
@@ -178,13 +208,14 @@ export_province_distance_sea_zone_effect = {
 			multiply_key = { lhs = tv_cost_port_to value = 0.5 }
 		}
 		change_key = { lhs = $which$ which = tv_cost_port_to }
-		if = {
+		set_key = { lhs = tv_cost_port_embark which = $who$ }
+		if = { # arrived by river boat: half the harbour time is already paid
 			limit = {
-				$who$ = { NOT = { has_province_flag = tf_river } }
+				$who$ = { has_province_flag = tf_river }
 			}
-			set_key = { lhs = tv_cost_port_embark which = $who$ }
-			change_key = { lhs = $which$ which = tv_cost_port_embark }
+			multiply_key = { lhs = tv_cost_port_embark value = 0.5 }
 		}
+		change_key = { lhs = $which$ which = tv_cost_port_embark }
 	}
 	else = {
 		log = "<ERROR><export_province_distance_sea_zone_effect> [This.GetName] and [$who$.GetName] are not connected."
@@ -200,29 +231,39 @@ export_province_distance_land_province_effect = {
 		if = {
 			limit = {
 				has_port = yes
+				NOT = { has_province_flag = CE_GeoNoPort }
 			}
 
-			$who$ = {
-				set_key = { lhs = tv_sea_zone_x_other which = Coord_SeaX }
-				set_key = { lhs = tv_sea_zone_z_other which = Coord_SeaY }
-			}
-
-			set_key = { lhs = tv_sea_zone_x_other which = $who$ }
-			set_key = { lhs = tv_sea_zone_z_other which = $who$ }
-
-			distance_2d_effect = {
-				which = $which$
-				which_x1 = tv_sea_zone_x_other
-				which_y1 = tv_sea_zone_z_other
-				which_x2 = Coord_PortX
-				which_y2 = Coord_PortY
-			}
+			ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_GeoPort rawfrom = Coord_Sea rawto = Coord_Port }
 
 			if = {
 				limit = {
 					check_key = { lhs = tv_ship value = 0.01 }
 				}
 				multiply_key = { lhs = $which$ which = tv_ship }
+			}
+			if = {
+				limit = {
+					$who$ = {
+						OR = {
+							region = mediterranean_region
+							region = baltic_sea_region
+						}
+					}
+				}
+				multiply_key = { lhs = $which$ value = 0.8 }
+			}
+			if = {
+				limit = {
+					$who$ = {
+						OR = {
+							area = red_sea_area
+							area = persian_gulf_area
+							area = yellow_sea_area
+						}
+					}
+				}
+				multiply_key = { lhs = $which$ value = 0.8 }
 			}
 			change_key = { lhs = $which$ which = tv_cost_port_embark }
 			if = { # River mouth ports (TN_RiverSea) only pay half the port-to cost when landing
@@ -244,21 +285,7 @@ export_province_distance_land_province_effect = {
 		}
 	}
 	else = {
-		$who$ = {
-			set_key = { lhs = tv_city_x_other which = Coord_X }
-			set_key = { lhs = tv_city_z_other which = Coord_Y }
-		}
-
-		set_key = { lhs = tv_city_x_other which = $who$ }
-		set_key = { lhs = tv_city_z_other which = $who$ }
-
-		distance_2d_effect = {
-			which = $which$
-			which_x1 = tv_city_x_other
-			which_y1 = tv_city_z_other
-			which_x2 = Coord_X
-			which_y2 = Coord_Y
-		}
+		ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_ rawto = Coord_ }
 		
 		set_key = { lhs = Tmp_8 which = tv_cost_land }
 
@@ -273,27 +300,9 @@ export_province_distance_land_province_effect = {
 }
 
 export_province_distance_river_province_effect = {
-	$who$ = {
-		set_key = { lhs = tv_city_x_other which = Coord_X }
-		set_key = { lhs = tv_city_z_other which = Coord_Y }
-	}
-
-	set_key = { lhs = tv_city_x_other which = $who$ }
-	set_key = { lhs = tv_city_z_other which = $who$ }
-
-	distance_2d_effect = {
-		which = $which$
-		which_x1 = tv_city_x_other
-		which_y1 = tv_city_z_other
-		which_x2 = Coord_X
-		which_y2 = Coord_Y
-	}
+	ce_geographic_distance_effect = { which = $which$ who = $who$ from = CE_Geo to = CE_Geo rawfrom = Coord_ rawto = Coord_ }
 	
-	set_key = { lhs = Tmp_8 which = tv_ship }
-	multiply_key = { lhs = Tmp_8 value = 0.75 }
-	multiply_key = { lhs = $which$ which = Tmp_8 }
-	
-	set_key = { lhs = Tmp_8 value = 0 }
+	multiply_key = { lhs = $which$ value = 2.4 } # about 60 km a day, up or down the river; sea ships do not matter here
 }
 
 # Author: Phlopsi
@@ -301,60 +310,36 @@ export_province_distance_river_province_effect = {
 export_ship_speed_multiplier_effect = {
 	if = {
 		limit = {
-			dip_tech = 63
-		}
-		set_key = { lhs = $which$ value = 0.25 } # prev 4
-	}
-	else_if = {
-		limit = {
-			dip_tech = 56
-		}
-		set_key = { lhs = $which$ value = 0.333 } # prev 3
-	}
-	else_if = {
-		limit = {
-			dip_tech = 51
-		}
-		set_key = { lhs = $which$ value = 0.366 } # prev 2.75
-	}
-	else_if = {
-		limit = {
-			dip_tech = 41
-		}
-		set_key = { lhs = $which$ value = 0.38 } # prev 2.6
-	}
-	else_if = {
-		limit = {
 			dip_tech = 36
 		}
-		set_key = { lhs = $which$ value = 0.41 } # prev 2.45
+		set_key = { lhs = $which$ value = 0.41 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 31
 		}
-		set_key = { lhs = $which$ value = 0.43 } # prev 2.3
+		set_key = { lhs = $which$ value = 0.50 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 25
 		}
-		set_key = { lhs = $which$ value = 0.47 } # prev 2.15
+		set_key = { lhs = $which$ value = 0.60 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 19
 		}
-		set_key = { lhs = $which$ value = 0.5 } # prev 2
+		set_key = { lhs = $which$ value = 0.70 }
 	}
 	else_if = {
 		limit = {
 			dip_tech = 11
 		}
-		set_key = { lhs = $which$ value = 0.6 } # prev 1.75
+		set_key = { lhs = $which$ value = 0.85 }
 	}
 	else = {
-		set_key = { lhs = $which$ value = 0.66 } # prev 1.5
+		set_key = { lhs = $which$ value = 0.95 }
 	}
 }
 remove_CE = {
