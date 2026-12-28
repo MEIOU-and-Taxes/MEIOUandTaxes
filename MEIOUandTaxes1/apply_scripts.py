@@ -1,4 +1,5 @@
 import os, sys, re, glob, shutil, time, multiprocessing, runpy
+import order_texts
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 print("Working directory:", os.getcwd())
@@ -455,6 +456,8 @@ def _compile(compress=False, parse_init=True, debug=False):
 			destpath = os.path.relpath( path, 'src' )
 		destpath = os.path.join( 'build', destpath )
 		link_file( path, destpath )
+
+	order_texts.order_texts()
 
 	end = time.time()
 	print((end - start))
