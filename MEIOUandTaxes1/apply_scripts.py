@@ -1,4 +1,4 @@
-import os, sys, re, glob, shutil, time, multiprocessing, runpy
+import os, sys, re, glob, shutil, time, multiprocessing, runpy, marshal
 import order_texts
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -109,25 +109,31 @@ def expand_macro(content, name, item):
 
 	return out
 						
-def apply_script(file, scripts, check=[False]):
+def apply_script(file, scripts, done):
 	out = list()
 
 	for f in file:
 		if f[0] in scripts:
-			check[0] = True
+			content = expand_script(f[0], [] if f[2] == 'yes' or f[2] == 'no' else f[2], scripts, done)
 			
-			if f[2] == 'yes':
-				out.extend(apply_paras(scripts[f[0]], []))
-			elif f[2] == 'no':
-				out.append(['NOT', '=', apply_paras(scripts[f[0]], [])])
+			if f[2] == 'no':
+				out.append(['NOT', '=', content])
 			else:
-				out.extend(apply_paras(scripts[f[0]], f[2]))
+				out.extend(content)
 		elif type(f[2]) != type(list()) or not f[2] or type(f[2][0]) != type(list()):
 			out.append(f)
 		else:
-			out.append([f[0], f[1], apply_script(f[2], scripts, check)])
+			out.append([f[0], f[1], apply_script(f[2], scripts, done)])
 			
 	return out
+
+# the content of a script with everything in it expanded. The same call always gives the same content, so it is only
+# worked out once per file and shared from then on: nothing may change these lists afterwards
+def expand_script(name, paras, scripts, done):
+	key = (name, str(paras))
+	if key not in done:
+		done[key] = apply_script(apply_paras(scripts[name], paras), scripts, done)
+	return done[key]
 
 def apply_paras(script, paras):
 	out = list()
@@ -222,14 +228,14 @@ def reconstruct_compressed(file):
 
 	return txt
 
-def apply_script_to_decision(file, scripts, check):
+def apply_script_to_decision(file, scripts, done):
 	out = list()
 
 	for decisions in file:
 		foo = [decisions[0], decisions[1], []]
 		
 		for decision in decisions[2]:
-			foo[2].append([decision[0], decision[1], apply_script(decision[2], scripts, check)])
+			foo[2].append([decision[0], decision[1], apply_script(decision[2], scripts, done)])
 
 		out.append(foo)
 
@@ -260,18 +266,70 @@ def load_scripts():
 		for script in parsed:
 			scripts[script[0]] = script[2]
 
+# Windows starts every worker process empty: hand it the parsed scripts instead of letting each one parse them again
+def set_scripts(data):
+	scripts.update(marshal.loads(data))
+
+# The start data (00-POP_Init) is millions of short calls like _v={v=aac n=75.000}, hundreds to a line. Parsing them like
+# other script takes longer than everything else together, so each call is put straight into the finished text of its
+# script. Returns None if a line looks different: the file is then compiled like any other
+initpath = os.path.join( 'src', 'events', '00-POP_Init' )
+py_call = re.compile(r'(\w+)=\{(\w+)=([^\s{}=]+)(?: (\w+)=([^\s{}=]+))?\}\s*')
+def compile_start_data(path):
+	texts = dict()
+	out = list()
+	depth = 0
+
+	def call(m):
+		name, para1, value1, para2, value2 = m.groups()
+		key = (name, para1, para2, depth)
+		if key not in texts:
+			paras = [[para1, '=', '\x01'], [para2, '=', '\x02']] if para2 else [[para1, '=', '\x01']]
+			texts[key] = reconstruct(expand_script(name, paras, scripts, dict()), '\t' * depth)
+		text = texts[key].replace('\x01', value1)
+		return text.replace('\x02', value2) if para2 else text
+
+	with open(path, encoding='ISO-8859-1') as f:
+		for line in f:
+			line = line.strip()
+			if not line:
+				continue
+			if '#' in line or '"' in line:
+				return None
+			part = line.split(' = ')
+			if len(part) == 2 and part[1] == '{':
+				out.append('%s%s = { \n' % ('\t' * depth, part[0]))
+				depth += 1
+			elif len(part) == 2 and '{' not in line and '}' not in line:
+				out.append('%s%s\n' % ('\t' * depth, line))
+			else:
+				close = line.count('}') - line.count('{')
+				if close not in (0, 1) or (close and line[-1] != '}'):
+					return None
+				if line != '}':
+					text, count = py_call.subn(call, line[:-1] if close else line)
+					if count != line.count('{'):
+						return None
+					out.append(text)
+				if close:
+					depth -= 1
+					out.append('%s}\n' % ('\t' * depth))
+	return ''.join(out)
+
 decisionpath = os.path.join( 'src', 'decisions' )
 def compile_file(path, compress):
 	if not scripts:
 		load_scripts()
-	file = parse_file(path)
-	check = [True]
-	while check[0]:
-		check[0] = False
+	text = None
+	if path.startswith(initpath) and not compress:
+		text = compile_start_data(path)
+	if text is None:
+		file = parse_file(path)
 		if path.startswith(decisionpath):
-			file = apply_script_to_decision(file, scripts, check)
+			file = apply_script_to_decision(file, scripts, dict())
 		else:
-			file = apply_script(file, scripts, check)
+			file = apply_script(file, scripts, dict())
+		text = reconstruct_compressed(file) if compress else reconstruct(file)
 	if path.startswith( script_build_path + os.sep ):
 		relpath = os.path.relpath( path, script_build_path )
 	else:
@@ -279,10 +337,7 @@ def compile_file(path, compress):
 	buildpath = os.path.join( 'build', relpath )
 	os.makedirs( os.path.dirname( buildpath ), exist_ok=True )
 	with open(buildpath, 'w', encoding='ISO-8859-1') as f:
-		if compress:
-			f.write(reconstruct_compressed(file))
-		else:
-			f.write(reconstruct(file))
+		f.write(text)
 
 # helper functions since we can only pass one argument to multiprocess pool
 def compile_and_save_uncompressed(path):
@@ -417,27 +472,32 @@ def _compile(compress=False, parse_init=True, debug=False):
 			elif check_path_link( relpath ):
 				linkpaths.append( path )
 
+	print( 'Loading scripts...' )
+	load_scripts()
+	pool_setup = {}
 	if 'fork' in multiprocessing.get_all_start_methods():
 		multiprocessing.set_start_method('fork')
-		print( 'Loading scripts...' )
-		load_scripts()
+	elif not debug:
+		pool_setup = { 'initializer': set_scripts, 'initargs': (marshal.dumps(scripts),) }
 
+	parsepaths.sort( key=os.path.getsize, reverse=True ) # the big files first, so that none is left over at the end
 	file_count = len(parsepaths)
 	print(f"Compiling {file_count} files...")
 	if debug:
 		print(f"DEBUG: Compiling sequentially (slower)")
 	print(f'0% done', end='')
 	if not debug:
-		with multiprocessing.Pool() as pool:
+		with multiprocessing.Pool( **pool_setup ) as pool:
 			if compress:
-				compiled_files_it = pool.imap_unordered(compile_and_save_compressed, parsepaths, max(1, round(file_count/1000)))
+				compiled_files_it = pool.imap_unordered(compile_and_save_compressed, parsepaths)
 			else:
-				compiled_files_it = pool.imap_unordered(compile_and_save_uncompressed, parsepaths, max(1, round(file_count/1000)))
+				compiled_files_it = pool.imap_unordered(compile_and_save_uncompressed, parsepaths)
 			for i in range(file_count):
 				next(compiled_files_it)
-				progress = 100*(i+1)/file_count
-				sys.stdout.write('\x1b[2k') # clear line
-				print(f'\r{progress:.1f}% done', end='')
+				if i % 60 == 59 or i + 1 == file_count:
+					progress = 100*(i+1)/file_count
+					sys.stdout.write('\x1b[2k') # clear line
+					print(f'\r{progress:.1f}% done', end='')
 	else:
 		for i, f in enumerate(parsepaths):
 			if compress:
