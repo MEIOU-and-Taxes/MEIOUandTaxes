@@ -175,6 +175,7 @@ def newest_save():
 			return max(saves, key=os.path.getmtime)
 	raise FileNotFoundError("No EU4 save games found")
 
+
 path = ""
 
 default_map = parse_file(os.path.join(path, "map", "default.map"))
