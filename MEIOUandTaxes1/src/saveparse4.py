@@ -170,10 +170,11 @@ def newest_save():
 		os.path.join('~', '.local', 'share', 'Paradox Interactive', 'Europa Universalis IV', 'save games'),
 	]
 	for candidate in candidates:
-		saves = glob.glob(os.path.expanduser(os.path.join(candidate, '*')))
+		saves = glob.glob(os.path.expanduser(os.path.join(candidate, '*.eu4')))
 		if saves:
 			return max(saves, key=os.path.getmtime)
 	raise FileNotFoundError("No EU4 save games found")
+
 
 path = ""
 
