@@ -126,24 +126,16 @@ AI_ReformMain = {
 	
 	if = {
 		limit = {
-			stability = 1
-			NOT = { corruption = 50 }
-			NOT = { check_key = { lhs = Prov_BULoy value = 60 } }
-			legitimacy_equivalent = 50
-			Rights_NotRecovering = yes
-			NOT = { Timur_Has = yes }
-			OR = {
-				NOT = { tag = OTT } ### TUR will fix this
-				is_year = 1500 #to help them if they stay as OTT
-			}
+			AI_ReformGate = yes
 		}
-		AI_RightsMain = yes # update Rights desires
+		clr_country_flag = AI_ReformWaiting
 		AI_Reform_Loop = yes
 		AI_RightsMain = yes # update Rights desires
 		AI_InteractionsMain = yes
 		AI_InteractionsDoAll = { grant = yes revoke = no privileges = no }
 	}
 	else = {
+		set_country_flag = AI_ReformWaiting
 		AI_RightsMain = yes # update Rights desires
 	}
 }
@@ -187,12 +179,6 @@ AI_ReevaluateAllGoals = {
 	AI_InteractionsMain = yes
 }
 
-# This function recalculates reform desires and then reevalutes focus reforms
-# All desires are recalculated, as the desire keys are cleared after each evaluation and recalculating only $reform$ would drop every other focus reform
-AI_ReevaluateRightGoals = {
-	AI_RightsMain = yes
-}
-
 # This function does everything necessary to recalculate focus reforms
 AI_Eval_Focus_Reform_All = {
 	AI_Eval_Focus_Reform_Reset = yes # Reset Previous Focus Reform Flags
@@ -214,6 +200,8 @@ AI_Eval_Focus_Reform_All = {
 	AI_Eval_Focus_Reform_Flag = { reform = CLHie id = 11 }
 	AI_Eval_Focus_Reform_Flag = { reform = CLObl id = 12 }
 	AI_Eval_Focus_Reform_Flag = { reform = CLTax id = 13 }
+
+	AI_Eval_Ready_Reform_All = yes
 
 	AI_Eval_Focus_Reform_ResetKeys = yes # Clear Reform desire keys
 }
@@ -262,6 +250,52 @@ AI_Eval_Focus_Reform_Flag = {
 			}
 		}
 		set_country_flag = AI_Reform_$reform$
+	}
+}
+
+AI_Eval_Ready_Reform_All = {
+	set_key = { lhs = Tmp_0 value = 0.501 }
+	set_key = { lhs = ReformAI_Next value = 0 }
+
+	AI_Eval_Ready_Reform = { reform = BUTax id = 1 }
+	AI_Eval_Ready_Reform = { reform = BUDir id = 2 }
+	AI_Eval_Ready_Reform = { reform = BUInd id = 3 }
+	AI_Eval_Ready_Reform = { reform = BUSer id = 4 }
+	AI_Eval_Ready_Reform = { reform = NOGov id = 5 }
+	AI_Eval_Ready_Reform = { reform = NOObl id = 6 }
+	AI_Eval_Ready_Reform = { reform = NOTen id = 7 }
+	AI_Eval_Ready_Reform = { reform = NOSer id = 8 }
+	AI_Eval_Ready_Reform = { reform = BGCom id = 9 }
+	AI_Eval_Ready_Reform = { reform = BGGov id = 10 }
+	AI_Eval_Ready_Reform = { reform = CLHie id = 11 }
+	AI_Eval_Ready_Reform = { reform = CLObl id = 12 }
+	AI_Eval_Ready_Reform = { reform = CLTax id = 13 }
+
+	if = {
+		limit = {
+			NOT = { check_key = { lhs = Tmp_0 value = 5.001 } }
+			AI_ReformReadyBGGovDown = yes
+			AI_ReformFitsBGGovDown = yes
+		}
+		set_key = { lhs = ReformAI_Next value = 14 }
+	}
+}
+
+AI_Eval_Ready_Reform = {
+	if = {
+		limit = {
+			check_key = { lhs = Rights_$reform$_Ref_Des_Up value = 0.501 }
+			AI_ReformReady$reform$ = yes
+		}
+		set_country_flag = AI_Reform_$reform$
+		if = {
+			limit = {
+				check_key = { lhs = Rights_$reform$_Ref_Des_Up which = Tmp_0 }
+				AI_ReformFits$reform$ = yes
+			}
+			set_key = { lhs = Tmp_0 which = Rights_$reform$_Ref_Des_Up }
+			set_key = { lhs = ReformAI_Next value = $id$ }
+		}
 	}
 }
 
@@ -320,74 +354,12 @@ AI_Reform_Loop = {
 	while = {
 	    limit = {
 	        has_global_flag = AI_ReformLoop
-			NOT = { check_key = { lhs = Rights_Severity value = 5.001 } }
+			NOT = { check_key = { lhs = Rights_Severity value = 4.001 } }
 	    }
 	    clr_global_flag = AI_ReformLoop
 
-		if = {
-			limit = {
-				NOT = { has_country_flag = AI_Interaction_IncLoyNO_HighInterest }
-				NOT = { has_country_flag = AI_Interaction_IncLoyNO_MedInterest }
-				#check_key = { lhs = NO_RelationState value = -25 }
-				Focus_Reform_NO = yes
-			}
-			AI_ReformDo = { reform = NOGov }
-			AI_ReformDo = { reform = NOTen }
-		}
-		if = {
-			limit = {
-				NOT = { has_country_flag = AI_Interaction_IncLoyNO_HighInterest }
-				#check_key = { lhs = NO_RelationState value = -25 }
-				Focus_Reform_NO = yes
-			}
-			AI_ReformDo = { reform = NOSer }
-			AI_ReformDo = { reform = NOObl }
-		}
-		if = {
-			limit = {
-				NOT = { has_country_flag = AI_Interaction_IncLoyNO_HighInterest }
-				NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
-				NOT = { has_country_flag = AI_Interaction_IncLoyCL_HighInterest }
-				#check_key = { lhs = BU_RelationState value = -25 }
-				Focus_Reform_BU = yes
-			}
-			AI_ReformDo = { reform = BUSer }
-			AI_ReformDo = { reform = BUTax }
-			AI_ReformDo = { reform = BUDir }
-			AI_ReformDo = { reform = BUInd }
-		}
-		
-		if = {
-			limit = {
-				Focus_Reform_BG = yes
-			}
-
-			if = {
-				limit = {
-					NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
-					#check_key = { lhs = BG_RelationState value = -25 }
-				}
-				AI_ReformDo = { reform = BGGov }
-			}
-			AI_ReformDo = { reform = BGCom }
-		}
-		if = {
-			limit = {
-				NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
-				AI_BGGovCentralise = yes
-			}
-			AI_ReformDoBGGovDown = yes
-		}
-		if = {
-			limit = {
-				NOT = { has_country_flag = AI_Interaction_IncLoyCL_HighInterest }
-				#check_key = { lhs = CL_RelationState value = -25 }
-				Focus_Reform_CL = yes
-			}
-			AI_ReformDo = { reform = CLTax }
-			AI_ReformDo = { reform = CLObl }
-			AI_ReformDo = { reform = CLHie }
-		}
+		AI_RightsMain = yes
+		AI_ReformDoNext = yes
 	}
 
 	if = {
@@ -395,6 +367,65 @@ AI_Reform_Loop = {
 	        check_key = { lhs = Rights_Severity value = 0.001 } # did a reform
 	    }
 	    Rights_ImplementReform = yes
+	}
+}
+
+AI_ReformDoNext = {
+	if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 1 } }
+		AI_ReformDo = { reform = BUTax }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 2 } }
+		AI_ReformDo = { reform = BUDir }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 3 } }
+		AI_ReformDo = { reform = BUInd }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 4 } }
+		AI_ReformDo = { reform = BUSer }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 5 } }
+		AI_ReformDo = { reform = NOGov }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 6 } }
+		AI_ReformDo = { reform = NOObl }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 7 } }
+		AI_ReformDo = { reform = NOTen }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 8 } }
+		AI_ReformDo = { reform = NOSer }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 9 } }
+		AI_ReformDo = { reform = BGCom }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 10 } }
+		AI_ReformDo = { reform = BGGov }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 11 } }
+		AI_ReformDo = { reform = CLHie }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 12 } }
+		AI_ReformDo = { reform = CLObl }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 13 } }
+		AI_ReformDo = { reform = CLTax }
+	}
+	else_if = {
+		limit = { is_key_equal = { lhs = ReformAI_Next value = 14 } }
+		AI_ReformDoBGGovDown = yes
 	}
 }
 
