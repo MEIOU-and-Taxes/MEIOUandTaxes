@@ -124,19 +124,18 @@ AI_ReformMain = {
 		add_government_reform = Pol_Centralisation2
 	}
 	
+	AI_RightsMain = yes # update goals and pick the next reform
 	if = {
 		limit = {
 			AI_ReformGate = yes
 		}
 		clr_country_flag = AI_ReformWaiting
 		AI_Reform_Loop = yes
-		AI_RightsMain = yes # update Rights desires
 		AI_InteractionsMain = yes
 		AI_InteractionsDoAll = { grant = yes revoke = no privileges = no }
 	}
 	else = {
-		set_country_flag = AI_ReformWaiting
-		AI_RightsMain = yes # update Rights desires
+		set_country_flag = AI_ReformWaiting # retried every year, see AI_Pulse.003
 	}
 }
 
@@ -153,30 +152,24 @@ AI_ReformMain = {
 #Output Flag: AI_Reform_CLHie
 #Output Flag: AI_Reform_CLObl
 #Output Flag: AI_Reform_CLTax
-# This function recalculates all AI goals for Privileges, Rights, Interactions
+# This function recalculates the reform goals and picks the next reform (ReformAI_Next)
+# prepare = yes: stays a goal while it is blocked, so that privileges and ideas work towards it
 AI_RightsMain = {
-	AI_ReformDesire = { reform = NOGov }
-	AI_ReformDesire = { reform = NOObl }
-	AI_ReformDesire = { reform = NOTen }
-	AI_ReformDesire = { reform = NOSer }
-	AI_ReformDesire = { reform = BGCom }
-	AI_ReformDesire = { reform = BGGov }
-	AI_ReformDesire = { reform = CLHie }
-	AI_ReformDesire = { reform = CLTax }
-	AI_ReformDesire = { reform = CLObl }
-	AI_ReformDesire = { reform = BUTax }
-	AI_ReformDesire = { reform = BUDir }
-	AI_ReformDesire = { reform = BUInd }
-	AI_ReformDesire = { reform = BUSer }
-
-	AI_Eval_Focus_Reform_Reset = yes # Reset Previous Focus Reform Flags
+	AI_ReformDesire = { reform = NOGov prepare = yes }
+	AI_ReformDesire = { reform = NOObl prepare = yes }
+	AI_ReformDesire = { reform = NOTen prepare = no }
+	AI_ReformDesire = { reform = NOSer prepare = yes }
+	AI_ReformDesire = { reform = BGCom prepare = no }
+	AI_ReformDesire = { reform = BGGov prepare = yes }
+	AI_ReformDesire = { reform = CLHie prepare = no }
+	AI_ReformDesire = { reform = CLTax prepare = no }
+	AI_ReformDesire = { reform = CLObl prepare = no }
+	AI_ReformDesire = { reform = BUTax prepare = yes }
+	AI_ReformDesire = { reform = BUDir prepare = yes }
+	AI_ReformDesire = { reform = BUInd prepare = yes }
+	AI_ReformDesire = { reform = BUSer prepare = yes }
 
 	AI_Eval_Focus_Reform_All = yes
-}
-AI_ReevaluateAllGoals = {
-	AI_RightsMain = yes
-	AI_PrivilegeMain = yes
-	AI_InteractionsMain = yes
 }
 
 # This function does everything necessary to recalculate focus reforms
@@ -209,7 +202,6 @@ AI_Eval_Focus_Reform_All = {
 # Picks the reform with the greatest desire (at least the cutoff) that is not in another slot yet
 AI_Eval_Focus_Reform = {
 	set_key = { lhs = Tmp_0 value = $cutoff$ }
-	set_key = { lhs = ReformAI_Slot$slot$ value = 0 }
 
 	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = BUTax id = 1 }
 	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = BUDir id = 2 }
@@ -253,6 +245,8 @@ AI_Eval_Focus_Reform_Flag = {
 	}
 }
 
+# Every reform that is ready becomes a goal too, the most desired one that still fits this round is done next
+# ReformAI_Next: 0 = none, 1-13 = raise the reform with that id, 14 = lower BGGov
 AI_Eval_Ready_Reform_All = {
 	set_key = { lhs = Tmp_0 value = 0.501 }
 	set_key = { lhs = ReformAI_Next value = 0 }
@@ -333,115 +327,48 @@ AI_Eval_Focus_Reform_ResetKeys = {
 	set_key = { lhs = Rights_CLHie_Ref_Des_Up value = 0 }
 	set_key = { lhs = Rights_CLObl_Ref_Des_Up value = 0 }
 	set_key = { lhs = Rights_CLTax_Ref_Des_Up value = 0 }
-
-	set_key = { lhs = Rights_BUTax_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_BUDir_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_BUInd_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_BUSer_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_NOGov_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_NOObl_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_NOTen_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_NOSer_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_BGCom_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_BGGov_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_CLHie_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_CLObl_Ref_Des_Down value = 0 }
-	set_key = { lhs = Rights_CLTax_Ref_Des_Down value = 0 }
 }
 
+# Every step adds severity and the AI_ReformFits triggers cap it at 5, so ReformAI_Next always runs out
 AI_Reform_Loop = {
-	set_global_flag = AI_ReformLoop
 	while = {
-	    limit = {
-	        has_global_flag = AI_ReformLoop
-			NOT = { check_key = { lhs = Rights_Severity value = 4.001 } }
-	    }
-	    clr_global_flag = AI_ReformLoop
-
-		AI_RightsMain = yes
+		limit = { check_key = { lhs = ReformAI_Next value = 1 } }
 		AI_ReformDoNext = yes
+		AI_RightsMain = yes
 	}
 
 	if = {
-	    limit = {
-	        check_key = { lhs = Rights_Severity value = 0.001 } # did a reform
-	    }
-	    Rights_ImplementReform = yes
+		limit = { check_key = { lhs = Rights_Severity value = 0.001 } } # did a reform
+		Rights_ImplementReform = yes
+		AI_RightsMain = yes
 	}
 }
 
 AI_ReformDoNext = {
-	if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 1 } }
-		AI_ReformDo = { reform = BUTax }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 2 } }
-		AI_ReformDo = { reform = BUDir }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 3 } }
-		AI_ReformDo = { reform = BUInd }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 4 } }
-		AI_ReformDo = { reform = BUSer }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 5 } }
-		AI_ReformDo = { reform = NOGov }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 6 } }
-		AI_ReformDo = { reform = NOObl }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 7 } }
-		AI_ReformDo = { reform = NOTen }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 8 } }
-		AI_ReformDo = { reform = NOSer }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 9 } }
-		AI_ReformDo = { reform = BGCom }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 10 } }
-		AI_ReformDo = { reform = BGGov }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 11 } }
-		AI_ReformDo = { reform = CLHie }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 12 } }
-		AI_ReformDo = { reform = CLObl }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 13 } }
-		AI_ReformDo = { reform = CLTax }
-	}
-	else_if = {
-		limit = { is_key_equal = { lhs = ReformAI_Next value = 14 } }
-		AI_ReformDoBGGovDown = yes
-	}
+	if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 1 } } AI_ReformStepBUTax = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 2 } } AI_ReformStepBUDir = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 3 } } AI_ReformStepBUInd = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 4 } } AI_ReformStepBUSer = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 5 } } AI_ReformStepNOGov = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 6 } } AI_ReformStepNOObl = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 7 } } AI_ReformStepNOTen = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 8 } } AI_ReformStepNOSer = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 9 } } AI_ReformStepBGCom = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 10 } } AI_ReformStepBGGov = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 11 } } AI_ReformStepCLHie = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 12 } } AI_ReformStepCLObl = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 13 } } AI_ReformStepCLTax = yes }
+	else_if = { limit = { is_key_equal = { lhs = ReformAI_Next value = 14 } } AI_ReformStepBGGovDown = yes }
 }
 
 AI_ReformDesire = {
-	if = { # if reform isnt even technically possible, due to circumstances. Like you need another reform first, then dont put it as a target.
+	if = {
 		limit = {
-			NOT = { AI_ReformCanRaise$reform$ = yes }
+			OR = {
+				always = $prepare$
+				AI_ReformCanRaise$reform$ = yes
+			}
 		}
-		set_key = { lhs = Rights_$reform$_Ref_Des_Up value = 0 }
+		AI_ReformDesire$reform$ = yes
 	}
-	else = {
-    	AI_ReformDesire$reform$ = yes
-	}
-}
-
-
-AI_ReformDo = {
-    AI_ReformDo$reform$ = yes
 }
