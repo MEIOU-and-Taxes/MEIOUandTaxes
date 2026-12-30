@@ -160,7 +160,7 @@ AI_RightsMain = {
 	AI_ReformDesire = { reform = NOTen prepare = no }
 	AI_ReformDesire = { reform = NOSer prepare = yes }
 	AI_ReformDesire = { reform = BGCom prepare = no }
-	AI_ReformDesire = { reform = BGGov prepare = yes }
+	AI_ReformDesire = { reform = BGGov prepare = no }
 	AI_ReformDesire = { reform = CLHie prepare = no }
 	AI_ReformDesire = { reform = CLTax prepare = no }
 	AI_ReformDesire = { reform = CLObl prepare = no }
@@ -176,6 +176,8 @@ AI_RightsMain = {
 AI_Eval_Focus_Reform_All = {
 	AI_Eval_Focus_Reform_Reset = yes # Reset Previous Focus Reform Flags
 
+	AI_Eval_Ready_Reform_All = yes # Has to run before the slots are filled, they skip every reform that is ready
+
 	AI_Eval_Focus_Reform = { slot = 1 cutoff = 0.501 }
 	AI_Eval_Focus_Reform = { slot = 2 cutoff = 2 }
 	AI_Eval_Focus_Reform = { slot = 3 cutoff = 3 }
@@ -188,18 +190,13 @@ AI_Eval_Focus_Reform_All = {
 	AI_Eval_Focus_Reform_Flag = { reform = NOObl id = 6 }
 	AI_Eval_Focus_Reform_Flag = { reform = NOTen id = 7 }
 	AI_Eval_Focus_Reform_Flag = { reform = NOSer id = 8 }
-	AI_Eval_Focus_Reform_Flag = { reform = BGCom id = 9 }
-	AI_Eval_Focus_Reform_Flag = { reform = BGGov id = 10 }
-	AI_Eval_Focus_Reform_Flag = { reform = CLHie id = 11 }
-	AI_Eval_Focus_Reform_Flag = { reform = CLObl id = 12 }
-	AI_Eval_Focus_Reform_Flag = { reform = CLTax id = 13 }
-
-	AI_Eval_Ready_Reform_All = yes
 
 	AI_Eval_Focus_Reform_ResetKeys = yes # Clear Reform desire keys
 }
 
-# Picks the reform with the greatest desire (at least the cutoff) that is not in another slot yet
+# The slots are for reforms that still need work: privileges, ideas or noble loyalty
+# Picks the one with the greatest desire (at least the cutoff) that is not ready and not in another slot yet
+# BGCom, BGGov and the CL reforms have nothing to prepare, they only become a goal once they are ready
 AI_Eval_Focus_Reform = {
 	set_key = { lhs = Tmp_0 value = $cutoff$ }
 
@@ -211,17 +208,13 @@ AI_Eval_Focus_Reform = {
 	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = NOObl id = 6 }
 	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = NOTen id = 7 }
 	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = NOSer id = 8 }
-	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = BGCom id = 9 }
-	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = BGGov id = 10 }
-	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = CLHie id = 11 }
-	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = CLObl id = 12 }
-	AI_Eval_Focus_Reform_Check = { slot = $slot$ reform = CLTax id = 13 }
 }
 
 AI_Eval_Focus_Reform_Check = {
 	if = {
 		limit = {
 			check_key = { lhs = Rights_$reform$_Ref_Des_Up which = Tmp_0 } # Greatest reform desire so far and at least the cutoff
+			NOT = { has_country_flag = AI_Reform_$reform$ } # Ready reforms are a goal already
 			NOT = { is_key_equal = { lhs = ReformAI_Slot1 value = $id$ } } # No other slot is already this reform
 			NOT = { is_key_equal = { lhs = ReformAI_Slot2 value = $id$ } }
 			NOT = { is_key_equal = { lhs = ReformAI_Slot3 value = $id$ } }
@@ -246,6 +239,7 @@ AI_Eval_Focus_Reform_Flag = {
 }
 
 # Every reform that is ready becomes a goal too, the most desired one that still fits this round is done next
+# Reforms that are only held back by the loyalty of the elites set AI_ReformHeldBack, see AI_Pulse.003
 # ReformAI_Next: 0 = none, 1-13 = raise the reform with that id, 14 = lower BGGov
 AI_Eval_Ready_Reform_All = {
 	set_key = { lhs = Tmp_0 value = 0.501 }
@@ -273,6 +267,13 @@ AI_Eval_Ready_Reform_All = {
 		}
 		set_key = { lhs = ReformAI_Next value = 14 }
 	}
+	else_if = {
+		limit = {
+			has_country_flag = AI_Interaction_IncLoyBG_HighInterest
+			AI_ReformCanLowerBGGov = yes
+		}
+		set_country_flag = AI_ReformHeldBack
+	}
 }
 
 AI_Eval_Ready_Reform = {
@@ -291,9 +292,17 @@ AI_Eval_Ready_Reform = {
 			set_key = { lhs = ReformAI_Next value = $id$ }
 		}
 	}
+	else_if = {
+		limit = {
+			check_key = { lhs = Rights_$reform$_Ref_Des_Up value = 0.501 }
+			AI_ReformCanRaise$reform$ = yes
+		}
+		set_country_flag = AI_ReformHeldBack
+	}
 }
 
 AI_Eval_Focus_Reform_Reset = {
+	clr_country_flag = AI_ReformHeldBack
 	clr_country_flag = AI_Reform_BUTax
 	clr_country_flag = AI_Reform_BUDir
 	clr_country_flag = AI_Reform_BUInd
