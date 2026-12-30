@@ -59,6 +59,9 @@ def read_save(path):
     codes = dict(re.findall(r'^(\S+) : (\w+)', (SRC / 'keys.txt').read_text(encoding='latin-1'), re.M))
     wanted = {codes[k]: k for k in KEYS}
     provs, cur, in_vars, inside, date = {}, None, False, False, None
+    if zipfile.is_zipfile(path):
+        meta = zipfile.ZipFile(path).read('meta').decode('latin-1')
+        date = re.search(r'^date=(\S+)', meta, re.M)[1]
     with open_save(path) as f:
         if not f.readline().startswith('EU4txt'):
             sys.exit(f'{path.name}: not a plain text save (ironman saves cannot be read)')
