@@ -41,6 +41,7 @@ AI_InteractionsMain = {
 			pow_cutoff_med=60
 			pow_cutoff_low=45
 		}
+		AI_NobleLoyaltyGoal = yes
 	}
 	if = {
 		limit = {
@@ -192,6 +193,74 @@ AI_InteractionEliteGoals = {
 	}
 }
 # Template for elite / Key based
+AI_NobleLoyaltyGoal = {
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					check_key = { lhs = Prov_BUPow value = 40 }
+					Rights_NotHasGreater = { Right=NOGov Lvl=3 }
+				}
+			}
+		}
+		clr_country_flag = AI_NoblePauseStart
+	}
+	else_if = {
+		limit = { NOT = { has_country_flag = AI_NoblePauseStart } }
+		set_country_flag = AI_NoblePauseStart
+	}
+	if = {
+		limit = {
+			NOT = { AI_NobleReformNear = yes }
+		}
+		clr_country_flag = AI_Interaction_IncLoyNO_HighInterest
+		clr_country_flag = AI_Interaction_IncLoyNO_MedInterest
+		clr_country_flag = AI_Interaction_IncLoyNO_LowInterest
+		set_key = { lhs = AI_Tmp_2 value = 100 }
+		subtract_key = { lhs = AI_Tmp_2 which = AI_Tmp_0 }
+		set_key = { lhs = AI_Tmp_3 value = 1000 }
+		divide_key = { lhs = AI_Tmp_3 which = AI_Tmp_1 }
+		set_key = { lhs = AI_Tmp_4 which = AI_Tmp_3 }
+		multiply_key = { lhs = AI_Tmp_4 value = 2 }
+		set_key = { lhs = AI_Tmp_5 which = AI_Tmp_3 }
+		multiply_key = { lhs = AI_Tmp_5 value = 2.8 }
+		AI_KeyClamp = { Key = AI_Tmp_3 Min = 10 Max = 35 }
+		AI_KeyClamp = { Key = AI_Tmp_4 Min = 20 Max = 50 }
+		AI_KeyClamp = { Key = AI_Tmp_5 Min = 35 Max = 50 }
+		if = {
+			limit = {
+				check_key = { lhs = AI_Tmp_2 which = AI_Tmp_5 }
+			}
+			set_country_flag = AI_Interaction_IncLoyNO_HighInterest
+		}
+		else_if = {
+			limit = {
+				check_key = { lhs = AI_Tmp_2 which = AI_Tmp_4 }
+			}
+			set_country_flag = AI_Interaction_IncLoyNO_MedInterest
+		}
+		else_if = {
+			limit = {
+				check_key = { lhs = AI_Tmp_2 which = AI_Tmp_3 }
+			}
+			set_country_flag = AI_Interaction_IncLoyNO_LowInterest
+		}
+	}
+}
+AI_KeyClamp = {
+	if = {
+		limit = {
+			NOT = { check_key = { lhs = $Key$ value = $Min$ } }
+		}
+		set_key = { lhs = $Key$ value = $Min$ }
+	}
+	else_if = {
+		limit = {
+			check_key = { lhs = $Key$ value = $Max$ }
+		}
+		set_key = { lhs = $Key$ value = $Max$ }
+	}
+}
 AI_Interaction_KeyGoal = {
 	if = {
 		limit = {
@@ -536,4 +605,80 @@ AI_InteractionsDoAll = {
 
 AI_Interactions_Recalc = {
 	set_country_flag = AI_Interactions_Recalc
+}
+
+AI_TaxReliefCheck = {
+	export_to_key = { lhs = AI_Tmp_0 value = treasury }
+	export_to_key = { lhs = AI_Tmp_1 value = trigger_value:monthly_income }
+	multiply_key = { lhs = AI_Tmp_1 value = 12 }
+	change_key = { lhs = AI_Tmp_1 which = AI_TreasuryLast }
+	subtract_key = { lhs = AI_Tmp_1 which = AI_Tmp_0 }
+	set_key = { lhs = AI_TreasuryLast which = AI_Tmp_0 }
+	if = {
+		limit = { has_country_flag = AI_Pulse }
+		clr_country_flag = AI_TaxReliefFits
+		clr_country_flag = AI_TaxReliefCheap
+		set_key = { lhs = AI_Tmp_3 value = 0 }
+		every_owned_province = {
+			limit = {
+				check_key = { lhs = TaxD_Revenue value = 0.01 }
+				check_key = { lhs = TaxD_Total value = 0.01 }
+			}
+			set_key = { lhs = AI_Tmp_3 which = TaxD_Revenue }
+			subtract_key = { lhs = AI_Tmp_3 which = TaxD_BUProperty }
+			subtract_key = { lhs = AI_Tmp_3 which = TaxD_Obligations }
+			divide_key = { lhs = AI_Tmp_3 which = TaxD_Revenue }
+			multiply_key = { lhs = AI_Tmp_3 which = TaxD_Total }
+			if = {
+				limit = { check_key = { lhs = AI_Tmp_3 value = 0.001 } }
+				PREV = { change_key = { lhs = AI_Tmp_3 which = PREV } }
+			}
+			set_key = { lhs = AI_Tmp_3 value = 0 }
+		}
+		multiply_key = { lhs = AI_Tmp_3 value = 3 }
+		if = {
+			limit = {
+				treasury = 50
+				check_key = { lhs = AI_Tmp_0 which = AI_Tmp_3 }
+			}
+			set_country_flag = AI_TaxReliefCheap
+		}
+		if = {
+			limit = { has_country_flag = AI_TreasuryKnown }
+			set_key = { lhs = AI_Tmp_2 value = 0 }
+			every_owned_province = {
+				limit = {
+					check_key = { lhs = TaxD_BUProperty value = 0.01 }
+					check_key = { lhs = TaxD_Revenue value = 0.01 }
+					check_key = { lhs = TaxD_Total value = 0.01 }
+				}
+				set_key = { lhs = AI_Tmp_2 which = TaxD_BUProperty }
+				divide_key = { lhs = AI_Tmp_2 which = TaxD_Revenue }
+				multiply_key = { lhs = AI_Tmp_2 which = TaxD_Total }
+				PREV = { change_key = { lhs = AI_Tmp_2 which = PREV } }
+				set_key = { lhs = AI_Tmp_2 value = 0 }
+			}
+			if = {
+				limit = { num_of_loans = 1 }
+				export_to_key = { lhs = AI_Tmp_3 value = trigger_value:monthly_income }
+				multiply_key = { lhs = AI_Tmp_3 value = 6 }
+				if = {
+					limit = { NOT = { check_key = { lhs = AI_Tmp_1 which = AI_Tmp_3 } } }
+					set_key = { lhs = AI_Tmp_1 which = AI_Tmp_3 }
+				}
+				multiply_key = { lhs = AI_Tmp_1 value = 1.5 }
+			}
+			else = {
+				multiply_key = { lhs = AI_Tmp_2 value = 0.7 }
+				set_key = { lhs = AI_Tmp_3 which = TaxD_Total }
+				multiply_key = { lhs = AI_Tmp_3 value = 0.3 }
+				change_key = { lhs = AI_Tmp_2 which = AI_Tmp_3 }
+			}
+			if = {
+				limit = { check_key = { lhs = AI_Tmp_2 which = AI_Tmp_1 } }
+				set_country_flag = AI_TaxReliefFits
+			}
+		}
+	}
+	set_country_flag = AI_TreasuryKnown
 }

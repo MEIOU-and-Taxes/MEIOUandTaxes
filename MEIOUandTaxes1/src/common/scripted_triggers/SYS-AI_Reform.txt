@@ -129,16 +129,32 @@ AI_ReformPrepareBGCom = {
 		}
 	}
 }
-# Late game: with a formal provincial administration the state takes over urban governance (BGGov down to 1)
-AI_BGGovCentralise = {
-	Privilege_HasGreater = { Privilege=BUStructure Lvl=2 }
+AI_BGGovBurgherState = {
+	OR = {
+		government = republic
+		AND = {
+			check_key = { lhs = Prov_BGPow value = 40 }
+			check_key = { lhs = Prov_BGPow which = Prov_NOPow }
+		}
+		AND = {
+			Rights_HasGreater = { Right=BGGov Lvl=5 }
+			check_key = { lhs = Prov_BGPow value = 35 }
+			NOT = { check_key = { lhs = Prov_NOPow value = 60 } }
+		}
+	}
 }
 AI_ReformCanLowerBGGov = {
-	AI_BGGovCentralise = yes
+	NOT = { AI_BGGovBurgherState = yes }
 	OR = {
 		AND = { Rights_BGGov1LowerPotential = yes Rights_BGGov1LowerAllow = yes }
 		AND = { Rights_BGGov2LowerPotential = yes Rights_BGGov2LowerAllow = yes }
-		AND = { Rights_BGGov3LowerPotential = yes Rights_BGGov3LowerAllow = yes }
+		AND = {
+			Rights_BGGov3LowerPotential = yes
+			Rights_BGGov3LowerAllow = yes
+			Privilege_HasGreater = { Privilege=BUCourts Lvl=1 }
+			Privilege_HasGreater = { Privilege=BUStructure Lvl=1 }
+			check_key = { lhs = Prov_BUPow value = 40 }
+		}
 		AND = { Rights_BGGov4LowerPotential = yes Rights_BGGov4LowerAllow = yes }
 		AND = { Rights_BGGov5LowerPotential = yes Rights_BGGov5LowerAllow = yes }
 		AND = { Rights_BGGov6LowerPotential = yes Rights_BGGov6LowerAllow = yes }
@@ -190,7 +206,10 @@ AI_ReformReadyBGCom = {
 	AI_ReformCanRaiseBGCom = yes
 }
 AI_ReformReadyBGGov = {
-	NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
+	OR = {
+		Rights_Has = { Right=BGGov Lvl=3 }
+		NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
+	}
 	AI_ReformCanRaiseBGGov = yes
 }
 AI_ReformReadyCLHie = {
@@ -206,7 +225,10 @@ AI_ReformReadyCLTax = {
 	AI_ReformCanRaiseCLTax = yes
 }
 AI_ReformReadyBGGovDown = {
-	NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
+	OR = {
+		Rights_Has = { Right=BGGov Lvl=3 }
+		NOT = { has_country_flag = AI_Interaction_IncLoyBG_HighInterest }
+	}
 	AI_ReformCanLowerBGGov = yes
 }
 
@@ -300,23 +322,36 @@ AI_ReformFitsBGGov = {
 }
 AI_ReformFitsCLHie = {
 	NOT = { check_key = { lhs = Rights_Severity value = 0.001 } }
+	NOT = { has_country_flag = AI_ReformHeldBack }
 }
 AI_ReformFitsCLObl = {
-	if = {
-		limit = {
-			Rights_HasGreater = { Right=CLObl Lvl=2 }
-		}
-		NOT = { check_key = { lhs = Rights_Severity value = 0.001 } }
-	}
-	else = {
-		NOT = { check_key = { lhs = Rights_Severity value = 1.001 } }
-	}
+	NOT = { check_key = { lhs = Rights_Severity value = 0.001 } }
+	NOT = { has_country_flag = AI_ReformHeldBack }
 }
 AI_ReformFitsCLTax = {
-	NOT = { check_key = { lhs = Rights_Severity value = 1.001 } }
+	NOT = { check_key = { lhs = Rights_Severity value = 0.001 } }
+	NOT = { has_country_flag = AI_ReformHeldBack }
 }
 AI_ReformFitsBGGovDown = {
 	NOT = { check_key = { lhs = Rights_Severity value = 0.001 } }
+}
+
+AI_NoblePowerBlocksReform = {
+	OR = {
+		AND = { Rights_Has = { Right=NOGov Lvl=1 } check_key = { lhs = Prov_NOPow value = 90 } }
+		AND = { Rights_Has = { Right=NOGov Lvl=2 } check_key = { lhs = Prov_NOPow value = 85 } }
+		AND = { Rights_Has = { Right=NOGov Lvl=3 } check_key = { lhs = Prov_NOPow value = 70 } }
+		AND = { Rights_Has = { Right=NOGov Lvl=4 } check_key = { lhs = Prov_NOPow value = 55 } }
+		AND = { Rights_Has = { Right=NOGov Lvl=5 } check_key = { lhs = Prov_NOPow value = 35 } }
+		AND = { Rights_Has = { Right=NOTen Lvl=1 } check_key = { lhs = Prov_NOPow value = 90 } }
+		AND = { Rights_Has = { Right=NOTen Lvl=2 } check_key = { lhs = Prov_NOPow value = 80 } }
+		AND = { Rights_Has = { Right=NOTen Lvl=3 } check_key = { lhs = Prov_NOPow value = 70 } }
+		AND = { Rights_Has = { Right=NOSer Lvl=1 } check_key = { lhs = Prov_NOPow value = 85 } }
+		AND = { Rights_Has = { Right=NOSer Lvl=2 } check_key = { lhs = Prov_NOPow value = 80 } }
+		AND = { Rights_Has = { Right=NOSer Lvl=3 } check_key = { lhs = Prov_NOPow value = 75 } }
+		AND = { Rights_Has = { Right=NOSer Lvl=4 } check_key = { lhs = Prov_NOPow value = 70 } }
+		AND = { Rights_Has = { Right=NOSer Lvl=5 } check_key = { lhs = Prov_NOPow value = 50 } }
+	}
 }
 
 AI_ReformGate = {
@@ -325,8 +360,14 @@ AI_ReformGate = {
 }
 # Everything but stability, which the AI should save up for the reform
 AI_ReformGateBase = {
-	NOT = { corruption = 50 }
-	NOT = { check_key = { lhs = Prov_BULoy value = 60 } }
+	OR = {
+		NOT = { corruption = 50 }
+		yearly_corruption_increase = -0.5
+	}
+	OR = {
+		NOT = { check_key = { lhs = Prov_BULoy value = 60 } }
+		check_key = { lhs = Prov_BULoyChange value = -1.1 }
+	}
 	legitimacy_equivalent = 50
 	Rights_NotRecovering = yes
 	NOT = { Timur_Has = yes }
@@ -346,4 +387,260 @@ AI_Interaction_stability_MedInterest = {
 
 AI_Interaction_stability_LowInterest = {
     NOT = { stability = 2 }
+}
+
+AI_NOPrivilegesFirst = {
+	OR = {
+		Privilege_HasGreater = { Privilege=NOAutonomy Lvl=1 }
+		Privilege_HasGreater = { Privilege=NOSeigneurial Lvl=1 }
+		Privilege_HasGreater = { Privilege=NOServiceE Lvl=1 }
+		AND = {
+			Privilege_HasGreater = { Privilege=NOTaxE Lvl=1 }
+			Rights_HasGreater = { Right=BUInd Lvl=3 }
+		}
+	}
+}
+AI_LawCorruptionBlocks = {
+	AND = {
+		check_key = { lhs = Prov_BULoy value = 70 }
+		NOT = { check_key = { lhs = Prov_BULoyChange value = -1.1 } }
+	}
+}
+AI_CorruptionBlocks = {
+	AND = {
+		corruption = 50
+		NOT = { yearly_corruption_increase = -0.5 }
+	}
+}
+AI_LawCorruptionFalls = {
+	NOT = { check_key = { lhs = Prov_BULoyChange value = -0.2 } }
+}
+AI_NOGov3NeedsInfluence = {
+	AND = {
+		Rights_Has = { Right=NOGov Lvl=2 }
+		faction_influence = { faction = FC_NO influence = 35 }
+		NOT = { faction_influence = { faction = FC_NO influence = 41 } }
+		NOT = { check_key = { lhs = Prov_NOPow value = 85 } }
+		check_key = { lhs = Prov_BUPow value = 20 }
+		adm_power = 10
+		dip_power = 10
+		stability = 1
+		NOT = { has_country_flag = AI_Interaction_IncLoyNO_HighInterest }
+		NOT = { has_country_flag = AI_Interaction_IncLoyNO_MedInterest }
+		Privilege_NotHasGreater = { Privilege=NOProcessing Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=NOGame Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=NOForestry Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=NOSeigneurial Lvl=3 }
+	}
+}
+AI_NobleReformNear = {
+	AND = {
+		Rights_NotRecovering = yes
+		Rights_AIAcceptsLawCorruption = yes
+		OR = {
+			AND = { has_country_flag = AI_Reform_NOSer AI_ReformCanRaiseNOSer = yes }
+			AND = { has_country_flag = AI_Reform_NOGov AI_ReformCanRaiseNOGov = yes }
+			AND = { has_country_flag = AI_Reform_NOTen AI_ReformCanRaiseNOTen = yes }
+			AND = { has_country_flag = AI_Reform_NOObl AI_ReformCanRaiseNOObl = yes }
+		}
+	}
+}
+AI_WantsMeritocracy = {
+	AND = {
+		has_institution = Legalism
+		NOT = { has_institution = Meritocracy_Inst }
+		check_key = { lhs = Prov_BUPow value = 15 }
+	}
+}
+AI_CapitolForExams = {
+	AND = {
+		AI_WantsMeritocracy = yes
+		check_key = { lhs = Prov_BUPow value = 25 }
+		capital_scope = {
+			NOT = { check_key = { lhs = Infra_Capitol value = 3 } }
+			OR = {
+				Prov_HasLearning_Important = yes
+				AND = {
+					Prov_HasLearning_Minor = yes
+					Casual_Literacy = 100
+				}
+			}
+		}
+	}
+}
+AI_BasicLawsMissing = {
+	OR = {
+		Privilege_NotHasGreater = { Privilege=BUOffice Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=BUFarm Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=BUTenure Lvl=2 }
+		Privilege_NotHasGreater = { Privilege=BUHierarchy Lvl=1 }
+		Privilege_NotHasGreater = { Privilege=BUHire Lvl=1 }
+		Privilege_NotHasGreater = { Privilege=BUExams Lvl=1 }
+	}
+}
+
+AI_LawsLag = {
+	AND = {
+		check_key = { lhs = Prov_BUPow value = 40 }
+		OR = {
+			AI_BasicLawsMissing = yes
+			AND = {
+				check_key = { lhs = Prov_BUPow value = 50 }
+				Privilege_NotHasGreater = { Privilege=BUOversight Lvl=1 }
+			}
+		}
+	}
+}
+AI_NoblePause = {
+	AND = {
+		check_key = { lhs = Prov_BUPow value = 40 }
+		Rights_NotHasGreater = { Right=NOGov Lvl=3 }
+		NOT = { faction_influence = { faction = FC_NO influence = 65 } }
+		OR = {
+			AI_NOPrivilegesFirst = yes
+			AI_NOMonopoliesLeft = yes
+		}
+	}
+}
+AI_NOMonopoliesLeft = {
+	OR = {
+		Privilege_HasGreater = { Privilege=NOProcessing Lvl=1 }
+		Privilege_HasGreater = { Privilege=NOGame Lvl=1 }
+		Privilege_HasGreater = { Privilege=NOForestry Lvl=1 }
+	}
+}
+AI_BGCutWait = {
+	OR = {
+		has_country_flag = AI_Interaction_IncLoyBG_HighInterest
+		NOT = { check_key = { lhs = Prov_BGLoy value = 70 } }
+	}
+}
+AI_DemoteNobles = {
+	AND = {
+		stability = 2
+		is_at_war = no
+		NOT = { has_country_flag = AI_Interaction_IncLoyNO_HighInterest }
+		NOT = { has_country_flag = AI_Interaction_IncLoyNO_MedInterest }
+		NOT = { faction_influence = { faction = FC_NO influence = 45 } }
+		AI_NOPrivilegesFirst = no
+		AI_NOMonopoliesLeft = no
+		Privilege_NotHasGreater = { Privilege=NOHierarchy Lvl=2 }
+		OR = {
+			AND = {
+				Rights_Has = { Right=NOGov Lvl=1 }
+				check_key = { lhs = Prov_NOPow value = 90 }
+				NOT = { check_key = { lhs = Prov_NOPow value = 98 } }
+			}
+			AND = {
+				Rights_Has = { Right=NOGov Lvl=2 }
+				check_key = { lhs = Prov_NOPow value = 85 }
+				NOT = { check_key = { lhs = Prov_NOPow value = 93 } }
+			}
+		}
+	}
+}
+AI_EstatesLag = {
+	AND = {
+		check_key = { lhs = Prov_BUPow value = 40 }
+		OR = {
+			AND = {
+				AI_NoblePause = yes
+				NOT = { had_country_flag = { flag = AI_NoblePauseStart days = 9125 } }
+			}
+			AND = {
+				NOT = { faction_influence = { faction = FC_BG influence = 65 } }
+				OR = {
+					Privilege_HasGreater = { Privilege=BGAutonomy Lvl=2 }
+					AND = {
+						Privilege_Has = { Privilege=BGAutonomy Lvl=1 }
+						Privilege_HasGreater = { Privilege=BUCourts Lvl=2 }
+					}
+					AND = {
+						Privilege_Has = { Privilege=BGCivic Lvl=2 }
+						Rights_NotHasGreater = { Right=BGGov Lvl=3 }
+						Privilege_HasGreater = { Privilege=BUHierarchy Lvl=1 }
+					}
+				}
+			}
+		}
+	}
+}
+AI_NOMonopoliesBlock = {
+	AND = {
+		AI_NOPrivilegesFirst = no
+		OR = {
+			AI_NoblePause = yes
+			AND = {
+				Rights_Has = { Right=NOGov Lvl=1 }
+				check_key = { lhs = Prov_NOPow value = 90 }
+			}
+			AND = {
+				Rights_Has = { Right=NOGov Lvl=2 }
+				check_key = { lhs = Prov_NOPow value = 85 }
+			}
+		}
+	}
+}
+AI_ReachNearNextStep = {
+	OR = {
+		AND = {
+			check_key = { lhs = Prov_BUPow value = 10 }
+			NOT = { check_key = { lhs = Prov_BUPow value = 20 } }
+			is_key_equal = { lhs = Pol_Centralisation value = 0 }
+		}
+		AND = {
+			check_key = { lhs = Prov_BUPow value = 30 }
+			NOT = { check_key = { lhs = Prov_BUPow value = 40 } }
+			is_key_equal = { lhs = Pol_Centralisation value = 1 }
+		}
+		AND = {
+			check_key = { lhs = Prov_BUPow value = 50 }
+			NOT = { check_key = { lhs = Prov_BUPow value = 60 } }
+			is_key_equal = { lhs = Pol_Centralisation value = 2 }
+		}
+		AND = {
+			check_key = { lhs = Prov_BUPow value = 70 }
+			NOT = { check_key = { lhs = Prov_BUPow value = 80 } }
+			is_key_equal = { lhs = Pol_Centralisation value = 3 }
+		}
+	}
+}
+AI_BGPrivilegesFirst = {
+	OR = {
+		Privilege_HasGreater = { Privilege=BGAutonomy Lvl=1 }
+		Privilege_HasGreater = { Privilege=BGCivic Lvl=1 }
+		Privilege_HasGreater = { Privilege=BGGuild Lvl=1 }
+		Privilege_HasGreater = { Privilege=BGRuralOwnership Lvl=1 }
+		Privilege_HasGreater = { Privilege=BGLicensing Lvl=1 }
+		AND = {
+			Privilege_HasGreater = { Privilege=BGTaxE Lvl=1 }
+			Rights_HasGreater = { Right=BUInd Lvl=3 }
+		}
+	}
+}
+AI_CLPrivilegesWait = {
+	OR = {
+		NOT = { is_year = 1500 }
+		AI_NOPrivilegesFirst = yes
+		AI_BGPrivilegesFirst = yes
+	}
+}
+AI_BGComNeedsPower = {
+	stability = 1
+	OR = {
+		AND = {
+			Rights_Has = { Right=BGCom Lvl=6 }
+			NOT = { check_key = { lhs = Prov_BGPow value = 25 } }
+		}
+		AND = {
+			Rights_Has = { Right=BGCom Lvl=7 }
+			NOT = { check_key = { lhs = Prov_BGPow value = 30 } }
+			NOT = { check_key = { lhs = Prov_BUPow value = 40 } }
+		}
+		AND = {
+			Rights_Has = { Right=BGCom Lvl=8 }
+			NOT = { check_key = { lhs = Prov_BGPow value = 40 } }
+			NOT = { check_key = { lhs = Prov_BUPow value = 50 } }
+		}
+	}
 }

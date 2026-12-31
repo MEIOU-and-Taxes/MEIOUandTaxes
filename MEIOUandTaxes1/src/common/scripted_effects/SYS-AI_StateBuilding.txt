@@ -429,6 +429,7 @@ AI_StateBuilding_CE = {
 		if = {
 			limit = {
 				OR = {
+					owner = { AI_CapitolForExams = yes }
 					owner = {
 						total_development = 150
 						OR = { 
@@ -488,7 +489,10 @@ AI_StateBuilding_CE = {
 			
 			# Get Fraction of the budget potentially assigned for building capitols
 			set_key = { lhs = Public_Tmp2 which = ROOT }
-			multiply_key = { lhs = Public_Tmp2 value = 0.45 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CAPITOL~value`
+			if = {
+				limit = { owner = { NOT = { AI_CapitolForExams = yes } } }
+				multiply_key = { lhs = Public_Tmp2 value = 0.45 } # `DEFINE_AI_STATE_BUILDING_BUDGET_CAPITOL~value`
+			}
 
 			log = "SYS-AI_StateBuilding:[GetYear]:[Root.GetName]:Treasury Fraction for Capitol is [GV_Public_Tmp2], while costs are [GV_Public_Tmp3]"
 
@@ -510,8 +514,15 @@ AI_StateBuilding_CE = {
 
 					Infra_StartProject = { id = 12 height = Public_Tmp4 width = Construct_Parallel } # build capitol (id=12)
 				}
-				else = { # try to built only 2 units at a time
-					set_key = { lhs = Public_Tmp3 value = 2 }
+				else = {
+					set_key = { lhs = Public_Tmp3 which = Public_Tmp2 }
+					divide_key = { lhs = Public_Tmp3 which = Infra_CapitolSizeCost1 }
+					multiply_key = { lhs = Public_Tmp3 value = 0.001 }
+					multiply_key = { lhs = Public_Tmp3 value = 1000 }
+					if = {
+						limit = { NOT = { check_key = { lhs = Public_Tmp3 value = 2 } } }
+						set_key = { lhs = Public_Tmp3 value = 2 }
+					}
 					set_key = { lhs = Public_Tmp4 which = Public_Tmp3 }
 					multiply_key = { lhs = Public_Tmp3 which = Infra_CapitolSizeCost1 } # multiply amount of units with cost
 
