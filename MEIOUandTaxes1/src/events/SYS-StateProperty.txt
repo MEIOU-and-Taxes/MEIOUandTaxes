@@ -180,8 +180,8 @@ country_event = {
 					
 					set_key = { lhs = Tmp_5 which = BU_Industrial }
 					
-					change_key = { lhs = SF_PrpIndustrial which = BU_PrpIndustrial }
-					change_key = { lhs = SF_Industrial which = BU_Industrial }
+					change_key = { lhs = RE_PrpIndustrial which = BU_PrpIndustrial }
+					change_key = { lhs = RE_Industrial which = BU_Industrial }
 					
 					set_key = { lhs = BU_PrpIndustrial value = 0 }
 					set_key = { lhs = BU_Industrial value = 0 }
@@ -199,8 +199,8 @@ country_event = {
 					
 					set_key = { lhs = Tmp_6 which = BU_Commercial }
 					
-					change_key = { lhs = SF_PrpCommercial which = BU_PrpCommercial }
-					change_key = { lhs = SF_Commercial which = BU_Commercial }
+					change_key = { lhs = RE_PrpCommercial which = BU_PrpCommercial }
+					change_key = { lhs = RE_Commercial which = BU_Commercial }
 					
 					set_key = { lhs = BU_PrpCommercial value = 0 }
 					set_key = { lhs = BU_Commercial value = 0 }
@@ -213,13 +213,13 @@ country_event = {
 						check_key = { lhs = BU_Academic value = 0.001 }
 						NOT = { check_key = { lhs = BU_Academic which = Tmp_8 } }
 					}
-					change_key = { lhs = Building_AcademicShareSF which = Building_AcademicShareBU }
+					change_key = { lhs = Building_AcademicShareCL which = Building_AcademicShareBU }
 					set_key = { lhs = Building_AcademicShareBU value = 0 }
 					
 					set_key = { lhs = Tmp_7 which = BU_Academic }
 					
-					change_key = { lhs = SF_PrpAcademic which = BU_PrpAcademic }
-					change_key = { lhs = SF_Academic which = BU_Academic }
+					change_key = { lhs = CL_PrpAcademic which = BU_PrpAcademic }
+					change_key = { lhs = CL_Academic which = BU_Academic }
 					
 					set_key = { lhs = BU_PrpAcademic value = 0 }
 					set_key = { lhs = BU_Academic value = 0 }
@@ -253,6 +253,29 @@ country_event = {
 			set_key = { lhs = Tmp_8 value = 0 }
 			StatePropertyCapacityPerc = yes
 			mtui_atlas_refresh_open = yes
+			
+			# AI sells every year until it is back under the cap
+			# Players only get an offer every 5 years, see on_yearly_pulse_5
+			if = {
+				limit = {
+					ai = yes
+					has_country_flag = StatePropertyBurden
+				}
+				country_event = { id = SYS_StateProperty.009 days = 5 }
+				if = {
+					limit = {
+						check_key = { lhs = StatePropertyPercCap value = 150 }
+					}
+					country_event = { id = SYS_StateProperty.009 days = 35 }
+				}
+				if = {
+					limit = {
+						check_key = { lhs = StatePropertyPercCap value = 200 }
+					}
+					country_event = { id = SYS_StateProperty.009 days = 65 }
+					country_event = { id = SYS_StateProperty.009 days = 95 }
+				}
+			}
 		}
 	}
 }
@@ -270,8 +293,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyAgriculture value = 100 }
+		any_owned_province = { check_key = { lhs = BU_Agriculture value = 3 } }
 		#NOT = { has_country_flag = NoAgricultureForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360
@@ -369,6 +391,7 @@ country_event = {
 				
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -419,6 +442,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -473,6 +497,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -579,12 +604,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -601,8 +621,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyExtraction value = 100 }
+		any_owned_province = { check_key = { lhs = BU_Extraction value = 3 } }
 		#NOT = { has_country_flag = NoExtractionForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360	
@@ -699,6 +718,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -755,6 +775,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -820,6 +841,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -880,6 +902,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -999,12 +1022,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -1021,8 +1039,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyForestry value = 100 }
+		any_owned_province = { check_key = { lhs = BU_Forestry value = 3 } }
 		#NOT = { has_country_flag = NoForestryForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360
@@ -1118,6 +1135,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -1164,6 +1182,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1196,7 +1215,7 @@ country_event = {
 				change_key = { lhs = BG_PrpForestry which = BU_PrpForestry }
 				set_key = { lhs = BU_PrpForestry value = 0 }
 				change_key = { lhs = Building_ForestryShareBG which = Building_ForestryShareBU }
-				set_key = { lhs = Building_ForestryShareBG value = 0 }
+				set_key = { lhs = Building_ForestryShareBU value = 0 }
 				
 				StatePropertyBuyOutPayLoyalty = { class = BG } # price recalculated at decision time
 				
@@ -1212,6 +1231,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1259,6 +1279,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1345,12 +1366,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -1367,8 +1383,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyFishery value = 50 }
+		any_owned_province = { check_key = { lhs = BU_Fishery value = 3 } }
 		#NOT = { has_country_flag = NoFisheryForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360
@@ -1465,6 +1480,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -1524,6 +1540,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1585,6 +1602,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1645,6 +1663,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1764,12 +1783,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -1786,8 +1800,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyIndustrial value = 5 }
+		any_owned_province = { check_key = { lhs = BU_Industrial value = 3 } }
 		#NOT = { has_country_flag = NoIndustrialForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360	
@@ -1884,6 +1897,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -1929,6 +1943,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -1973,6 +1988,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -2049,12 +2065,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -2071,8 +2082,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyCommercial value = 20 }
+		any_owned_province = { check_key = { lhs = BU_Commercial value = 3 } }
 		#NOT = { has_country_flag = NoCommercialForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360
@@ -2168,6 +2178,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -2214,6 +2225,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 		}
@@ -2279,12 +2291,7 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
@@ -2302,8 +2309,7 @@ country_event = {
 	
 	trigger = {
 		has_country_flag = StatePropertyBurden
-		check_key = { lhs = BuyOutTarget value = 25 }
-		check_key = { lhs = StatePropertyAcademic value = 20 }
+		any_owned_province = { check_key = { lhs = BU_Academic value = 3 } }
 		#NOT = { has_country_flag = NoAcademicForSale }
 		NOT = { has_country_flag = StatePropertySalesOngoing }
 		is_year = 1360	
@@ -2399,6 +2405,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 			
@@ -2449,6 +2456,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -2494,6 +2502,7 @@ country_event = {
 				}
 			}
 			subtract_key = { lhs = BuyOutTarget which = Tmp_5 } # Updating Country Scope, to be used in next iteration
+			subtract_key = { lhs = StatePropertyTotalModified which = Tmp_5 }
 			set_var_from_key = { var = ducat_gain key = Tmp_1 }
 			old_scaled_ducat_gained_country = yes
 
@@ -2566,14 +2575,62 @@ country_event = {
 			set_key = { lhs = Tmp_5 value = 0 }
 			set_key = { lhs = BuyOutAmount value = 0 }
 			set_key = { lhs = BuyOutValue value = 0 }
-			if = {
-				limit = {
-					NOT = { check_key = { lhs = BuyOutTarget value = 25 } }
-				}
-				clr_country_flag = StatePropertyBurden
-			}
+			StatePropertyCapacityPerc = yes # updates StatePropertyPercCap, BuyOutTarget and the StatePropertyBurden flag
 			clr_country_flag = StatePropertySalesOngoing
 			mtui_atlas_refresh_open = yes
 		}
+	}
+}
+
+#Only possible for property that actually can be sold, preventing misfiring of events
+country_event = {
+	id = SYS_StateProperty.009
+	title = no_localisation
+	desc = no_localisation
+	picture = CITY_DEVELOPMENT_eventPicture
+	
+	trigger = {
+		has_country_flag = StatePropertyBurden
+		is_year = 1360
+	}
+	hidden = yes
+	is_triggered_only = yes
+	
+	immediate = {
+		hidden_effect = {
+			random_list = {
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Agriculture value = 3 } } }
+					country_event = { id = SYS_StateProperty.002 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Extraction value = 3 } } }
+					country_event = { id = SYS_StateProperty.003 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Forestry value = 3 } } }
+					country_event = { id = SYS_StateProperty.004 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Fishery value = 3 } } }
+					country_event = { id = SYS_StateProperty.005 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Industrial value = 3 } } }
+					country_event = { id = SYS_StateProperty.006 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Commercial value = 3 } } }
+					country_event = { id = SYS_StateProperty.007 days = 5 }
+				}
+				10 = {
+					trigger = { any_owned_province = { check_key = { lhs = BU_Academic value = 3 } } }
+					country_event = { id = SYS_StateProperty.008 days = 5 }
+				}
+			}
+		}
+	}
+	option = {
+		name = no_localisation
 	}
 }
